@@ -241,4 +241,6 @@ def test_snapshots(folder="snapshots"):
         if (cv.waitKey(0) & 0xFF) == 27:
             break
     cv.destroyAllWindows()
-test_snapshots("snapshots")
+
+if __name__ == "__main__":
+    test_snapshots("snapshots")

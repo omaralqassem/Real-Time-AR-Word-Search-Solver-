@@ -385,7 +385,8 @@ def live_preprocessing_loop(source=0,blur_ksize=5,block_size=11,c=2,bilateral_d=
 
 
 # mobile
-live_preprocessing_loop(source=0)
+if __name__ == "__main__":
+    live_preprocessing_loop(source=0)
 
 # laptop
 # live_preprocessing_loop(source=1)
