@@ -1,0 +1,9 @@
+{
+    "grid_size": "16x16",
+    "num_words": 10,
+    "trials": 50,
+    "median_ms": 0.73,
+    "max_ms": 1.511,
+    "within_33ms_frame": true,
+    "camera_paths_found": 1
+}
