@@ -86,16 +86,22 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 t0 = time.perf_counter()
                 res = tracker.update(frame, templates, worker.use_secondary_features)
                 t_trk = (time.perf_counter() - t0) * 1000.0
+                search_frames = 0
 
-                if res["solve_warp"] is not None:
+                if res["solve_warp"] is not None and not worker.is_locked():
                     last_warp = res["solve_warp"]
                     worker.submit(last_warp, res["rows"], res["cols"], force=True)
-                elif res["state"] == "SEARCH":
-                    worker.clear()
-                    projector.reset()
-                    last_warp = last_printed = None
-                    alt_idx = 0
 
+                if res["state"] == "SEARCH":
+                    search_frames += 1
+                    if search_frames > 30:
+                        worker.clear()
+                        projector.reset()
+                        last_warp = last_printed = None
+                        alt_idx = 0
+                else:
+                    search_frames = 0
+                    
             sol, t_sol = worker.get_latest()
             if sol is not None:
                 sig = tuple(sorted(sol["found"].keys()))

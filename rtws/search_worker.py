@@ -21,7 +21,7 @@ class SearchWorker:
         self.solve_history_ms = []
         self._last_rot_idx = None
         self._busy = False
-
+        self._locked_grid_shape = None
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
@@ -43,7 +43,7 @@ class SearchWorker:
             self.solution = None
             self.t_solve_ms = 0.0
             self._last_rot_idx = None
-
+            self._locked_grid_shape = None
     def stop(self):
         self._stop = True
         self._event.set()
@@ -68,10 +68,44 @@ class SearchWorker:
 )
             dt_ms = (time.perf_counter() - t0) * 1000.0
             with self._lock:
-                self.solution = sol
+                if self.solution is not None and sol is not None:
+                    merged = dict(self.solution["found"])
+                    for w, matches in sol["found"].items():
+                        if w not in merged:
+                            merged[w] = matches
+                        elif merged[w][0]["mismatches"] > 0 and matches[0]["mismatches"] == 0:
+                            merged[w] = matches
+                    sol["found"] = merged
+
+                if sol is not None:
+                    self.solution = sol
+                    self._last_rot_idx = sol["rot_idx"]
                 self.t_solve_ms = dt_ms
                 self.solve_history_ms.append(dt_ms)
-                if sol is not None:
-                    self._last_rot_idx = sol["rot_idx"]
                 self._busy = False
 
+    def is_locked(self):
+        with self._lock:
+            if self.solution is None:
+                return False
+            found = self.solution["found"]
+            return (
+                len(found) == len(self.words)
+                and all(ms[0]["mismatches"] == 0 for ms in found.values())
+            )
+    def submit(self, warped, rows, cols, force=False):
+        with self._lock:
+            if self._locked_grid_shape is not None and self._locked_grid_shape != (rows, cols):
+                self.solution = None
+                self._last_rot_idx = None
+            if self.solution is not None and len(self.solution["found"]) == len(self.words):
+                if all(ms[0]["mismatches"] == 0 for ms in self.solution["found"].values()):
+                    return False
+
+            if self._busy and not force:
+                return False
+            self._locked_grid_shape = (rows, cols)
+            self._job = (warped.copy(), rows, cols)
+            self._busy = True
+            self._event.set()
+            return True
