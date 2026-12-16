@@ -70,7 +70,7 @@ def detect_occlusions(warped_bgr, rows, cols, bg_chroma=None):
 
 
 class GridTracker:
-    def __init__(self, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, blur_thresh=55.0):
+    def __init__(self, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, blur_thresh=25.0):
         self.scale = scale
         self.min_score = min_score
         self.warp_size = warp_size
@@ -87,7 +87,7 @@ class GridTracker:
         self.state = "SEARCH"
         self.corners = self.H = self.H_inv = self.rows = self.cols = self.cell_map = None
         self.score = 0.0
-        self.lock_hits = self.lost_hits = self.track_ticks = 0
+        self.lock_hits = self.lock_fails = self.lost_hits = self.track_ticks = 0
         self.prev_gray = self.track_pts = None
         self.ref_kp = self.ref_des = self.ref_corners = None
         self.votes = deque(maxlen=5)
@@ -132,16 +132,16 @@ class GridTracker:
             p0, st2, _ = cv.calcOpticalFlowPyrLK(gray, self.prev_gray, p1, None, winSize=(21, 21), maxLevel=3) if p1 is not None else (None, None, None)
             if p1 is not None and p0 is not None:
                 fb = np.linalg.norm(self.track_pts - p0, axis=2).ravel()
-                good = (st1.ravel() == 1) & (st2.ravel() == 1) & (fb < 1.8)
+                good = (st1.ravel() == 1) & (st2.ravel() == 1) & (fb < 2.5)
                 src, dst = self.track_pts[good].reshape(-1, 2), p1[good].reshape(-1, 2)
-                if len(src) >= 14:
-                    H_step, inl = cv.findHomography(src, dst, cv.RANSAC, 3.0)
-                    if H_step is not None and inl is not None and inl.sum() >= 14:
+                if len(src) >= 10:
+                    H_step, inl = cv.findHomography(src, dst, cv.RANSAC, 3.5)
+                    if H_step is not None and inl is not None and inl.sum() >= 10:
                         inl = inl.ravel().astype(bool)
                         proj = cv.perspectiveTransform(src[inl].reshape(-1, 1, 2), H_step).reshape(-1, 2)
                         err = float(np.mean(np.linalg.norm(proj - dst[inl], axis=1)))
                         quad = cv.perspectiveTransform(self.corners.reshape(-1, 1, 2), H_step).reshape(4, 2)
-                        if err <= 4.5 and self._valid_quad(quad, gray.shape):
+                        if err <= 6.0 and self._valid_quad(quad, gray.shape):
                             self.track_pts = dst[inl].reshape(-1, 1, 2).astype(np.float32)
                             self.prev_gray = gray.copy()
                             return True, quad, err, int(inl.sum())
@@ -188,7 +188,7 @@ class GridTracker:
     def update(self, frame, templates, use_secondary_features=True):
         self.total_frames += 1
         gray_raw = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
-        gray = normalize_lighting(gray_raw)
+        gray_trk = cv.GaussianBlur(gray_raw, (3, 3), 0)
         blur_score = blur_variance(gray_raw, self.corners) if self.corners is not None else 0.0
         is_blurry = blur_score < self.blur_thresh
 
@@ -204,27 +204,36 @@ class GridTracker:
                 self.rows, self.cols, self.cell_map, self.score = det["rows"], det["cols"], det["cell_map"], det["score"]
                 warped = det["warped"]
                 self.lock_hits = 1
+                self.lock_fails = 0
                 self.state = "LOCK"
-                self._seed_points(gray, self.corners)
+                self._seed_points(gray_trk, self.corners)
+                self._save_orb_ref(gray_trk, self.corners)
 
         elif self.state == "LOCK":
-            ok, quad, reproj_err, inliers = self._track_pose(gray)
+            ok, quad, reproj_err, inliers = self._track_pose(gray_trk)
             if ok:
                 jitter = float(np.max(np.linalg.norm(quad - self.corners, axis=1)))
                 self.corners = quad
                 warped, self.H, self.H_inv = warp_grid(frame, quad, self.cols * self.cell_size, self.rows * self.cell_size)
                 self.cell_map = build_cell_map(self.rows, self.cols, self.cell_size, self.H_inv)
-                self.lock_hits += 1 if (not is_blurry and jitter <= 6.0) else -1
-                if self.lock_hits <= 0:
+                if not is_blurry and jitter <= 18.0:
+                    self.lock_hits += 1
+                    self.lock_fails = 0
+                else:
+                    self.lock_fails = getattr(self, "lock_fails", 0) + 1
+
+                if self.lock_fails >= 5:
                     self.reset()
                 elif self.lock_hits >= 2:
-                    self._save_orb_ref(gray, self.corners)
+                    self._save_orb_ref(gray_trk, self.corners)
                     self.state = "READ"
             else:
-                self.reset()
+                self.lock_fails = getattr(self, "lock_fails", 0) + 1
+                if self.lock_fails >= 4:
+                    self.reset()
 
         elif self.state in ("READ", "TRACK"):
-            ok, quad, reproj_err, inliers = self._track_pose(gray)
+            ok, quad, reproj_err, inliers = self._track_pose(gray_trk)
             if not ok:
                 self.lost_hits = 1
                 self.state = "LOST"
@@ -235,7 +244,7 @@ class GridTracker:
                 occ_mask, occ_ratio, self.bg_chroma = detect_occlusions(warped, self.rows, self.cols, self.bg_chroma)
 
                 if self.track_pts is None or len(self.track_pts) < 35:
-                    self._seed_points(gray, self.corners, occ_mask)
+                    self._seed_points(gray_trk, self.corners, occ_mask)
 
                 if self.state == "READ":
                     if not is_blurry and occ_ratio <= 0.35:
@@ -250,7 +259,7 @@ class GridTracker:
                             self.track_ticks = 0
                 else:
                     self.track_ticks += 1
-                    if not is_blurry and occ_ratio <= 0.35 and (self.track_ticks % 12 == 0):
+                    if not is_blurry and reproj_err <= 2.0 and occ_ratio <= 0.35 and (self.track_ticks % 12 == 0):
                         warped_norm = normalize_lighting(cv.cvtColor(warped, cv.COLOR_BGR2GRAY))
                         prev_voted = [list(r) for r in self.last_grid_sig] if self.last_grid_sig else None
                         inst, voted, clean_warp = self._vote_letters(warped_norm, templates, use_secondary_features, occ_mask)
@@ -260,7 +269,7 @@ class GridTracker:
                                 self.votes.clear()
                                 self.warped_buf.clear()
                                 self.last_grid_sig = None
-                                self._save_orb_ref(gray, self.corners)
+                                self._save_orb_ref(gray_trk, self.corners)
                                 self.state = "READ"
                         if self.state == "TRACK":
                             sig = tuple(tuple(r) for r in voted)
@@ -269,7 +278,7 @@ class GridTracker:
                                 solve_warp = clean_warp
 
         elif self.state == "LOST":
-            ok, quad, reproj_err, inliers = self._track_pose(gray)
+            ok, quad, reproj_err, inliers = self._track_pose(gray_trk)
             if ok:
                 self.corners = quad
                 warped, self.H, self.H_inv = warp_grid(frame, quad, self.cols * self.cell_size, self.rows * self.cell_size)
