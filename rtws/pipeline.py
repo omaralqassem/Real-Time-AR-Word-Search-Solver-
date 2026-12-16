@@ -73,8 +73,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 t_cap = (time.perf_counter() - t0) * 1000.0
                 if not ret or frame is None:
                     break
-                if mirror:
-                    frame = cv.flip(frame, 1)
+
 
                 now = time.perf_counter()
                 if now > prev_t:
@@ -127,7 +126,8 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                     for (r, c), cell in res["cell_map"].items():
                         pt = tuple(np.int32(np.round(cell["image_center"])))
                         cv.circle(vis, pt, 3, (0, 140, 255) if (occ is not None and occ[r, c]) else (0, 0, 255), -1)
-
+            if mirror:
+                frame = cv.flip(frame, 1)
             vis = draw_status_bar(vis, words, sol["found"] if sol else None, st, fps, med_fps, corner_err, debug, paused)
             cv.imshow("AR Word Search Solver", vis)
 
