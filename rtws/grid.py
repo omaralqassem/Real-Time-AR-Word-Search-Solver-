@@ -217,8 +217,25 @@ def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=
     cell_map = build_cell_map(rows, cols, cell_size, H_inv)
 
     result.update(warped=warped_sq, H=H, H_inv=H_inv, rows=rows, cols=cols, cell_map=cell_map)
-
-    save_json(result,"t2_grid_summary.json" )
+    summary = {
+        "found": bool(result["found"]),
+        "score": float(result["score"]),
+        "small_frame_shape": list(result["small_frame"].shape) if result["small_frame"] is not None else None,
+        "binary_shape": list(result["binary"].shape) if result["binary"] is not None else None,
+        "edges_shape": list(result["edges"].shape) if result["edges"] is not None else None,
+        "candidates_count": len(result["candidates"]) if result["candidates"] is not None else 0,
+        "candidates": [
+            q.tolist() if isinstance(q, np.ndarray) else q
+            for q in (result["candidates"] or [])
+        ],
+        "corners": result["corners"].tolist() if result["corners"] is not None else None,
+        "warped_shape": list(result["warped"].shape) if result["warped"] is not None else None,
+        "H": result["H"].tolist() if result["H"] is not None else None,
+        "H_inv": result["H_inv"].tolist() if result["H_inv"] is not None else None,
+        "rows": int(result["rows"]) if result["rows"] is not None else None,
+        "cols": int(result["cols"]) if result["cols"] is not None else None,
+    }
+    save_json(summary,"t2_grid_summary.json" )
     return result
 
 

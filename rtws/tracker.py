@@ -313,5 +313,24 @@ class GridTracker:
             "solve_warp": solve_warp,
         }
 
-        save_json(result, "t4_tracker.json")
+        summary = {
+            "found": bool(result["found"]),
+            "state": result["state"],
+            "corners": result["corners"].tolist() if result["corners"] is not None else None,
+            "H": result["H"].tolist() if result["H"] is not None else None,
+            "H_inv": result["H_inv"].tolist() if result["H_inv"] is not None else None,
+            "warped_shape": list(result["warped"].shape) if result["warped"] is not None else None,
+            "rows": int(result["rows"]) if result["rows"] is not None else None,
+            "cols": int(result["cols"]) if result["cols"] is not None else None,
+            "cell_size": int(result["cell_size"]),
+            "is_blurry": bool(result["is_blurry"]),
+            "reproj_err": float(result["reproj_err"]),
+            "n_inliers": int(result["n_inliers"]),
+            "tilt_deg": float(result["tilt_deg"]),
+            "occluded_mask": result["occluded_mask"].tolist() if result["occluded_mask"] is not None else None,
+            "occluded_ratio": float(result["occluded_ratio"]),
+            "full_detect_pct": float(result["full_detect_pct"]),
+            "solve_warp_shape": list(result["solve_warp"].shape) if result["solve_warp"] is not None else None,
+        }
+        save_json(summary, "t4_tracker_summary.json")
         return result

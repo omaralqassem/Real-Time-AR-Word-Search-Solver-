@@ -25,6 +25,15 @@ class SearchWorker:
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
+    def submit(self, warped, rows, cols, force=False):
+        with self._lock:
+            if self._busy and not force:
+                return False
+            self._job = (warped.copy(), rows, cols)
+            self._busy = True
+            self._event.set()
+            return True
+
     def get_latest(self):
         with self._lock:
             return self.solution, self.t_solve_ms
