@@ -6,9 +6,8 @@
   <component name="ChangeListManager">
     <list default="true" id="89bfdf36-275f-4c91-b9e6-b3e8fe6d6280" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/rtws/grid.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/grid.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/rtws/search_worker.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/search_worker.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/rtws/tracker.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/tracker.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/t2_grid_summary.json" beforeDir="false" afterPath="$PROJECT_DIR$/t2_grid_summary.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

@@ -1,0 +1,19 @@
+{
+    "found": false,
+    "state": "SEARCH",
+    "corners": null,
+    "H": null,
+    "H_inv": null,
+    "warped_shape": null,
+    "rows": null,
+    "cols": null,
+    "cell_size": 48,
+    "is_blurry": true,
+    "reproj_err": 0.0,
+    "n_inliers": 0,
+    "tilt_deg": 0.0,
+    "occluded_mask": null,
+    "occluded_ratio": 0.0,
+    "full_detect_pct": 55.16397454723446,
+    "solve_warp_shape": null
+}

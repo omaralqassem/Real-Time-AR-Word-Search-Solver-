@@ -332,5 +332,5 @@ class GridTracker:
             "full_detect_pct": float(result["full_detect_pct"]),
             "solve_warp_shape": list(result["solve_warp"].shape) if result["solve_warp"] is not None else None,
         }
-        save_json(summary, "t4_tracker_summary.json")
+        save_json(summary, f"t4_tracker_{result["state"]}_summary.json")
         return result

@@ -1,0 +1,193 @@
+{
+    "found": true,
+    "state": "READ",
+    "corners": [
+        [
+            396.19488525390625,
+            345.9130859375
+        ],
+        [
+            672.3017578125,
+            340.58929443359375
+        ],
+        [
+            766.8473510742188,
+            582.6182250976562
+        ],
+        [
+            412.2664794921875,
+            628.4993286132812
+        ]
+    ],
+    "H": [
+        [
+            2.149021079279553,
+            -0.12222178429018853,
+            -809.1530453407817
+        ],
+        [
+            0.060695702305328475,
+            3.1478506491051323,
+            -1112.9300589125837
+        ],
+        [
+            -0.0005033301386853661,
+            0.001690924953081458,
+            1.0
+        ]
+    ],
+    "H_inv": [
+        [
+            0.7427010505920857,
+            -0.18398636223089912,
+            396.19488525390625
+        ],
+        [
+            0.07375362873149122,
+            0.25719054442527284,
+            345.9130859375
+        ],
+        [
+            0.00024911194635766096,
+            -0.0005274958439210472,
+            1.0
+        ]
+    ],
+    "warped_shape": [
+        480,
+        480,
+        3
+    ],
+    "rows": 10,
+    "cols": 10,
+    "cell_size": 48,
+    "is_blurry": false,
+    "reproj_err": 0.7373517155647278,
+    "n_inliers": 62,
+    "tilt_deg": 31.052593231201172,
+    "occluded_mask": [
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ]
+    ],
+    "occluded_ratio": 0.0,
+    "full_detect_pct": 53.569594247560346,
+    "solve_warp_shape": null
+}
