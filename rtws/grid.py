@@ -80,13 +80,36 @@ def estimate_axis_count(profile, min_cells=8, max_cells=16):
     return best_n if best_score > 0.02 else None
 
 
-def estimate_grid_dimensions(warped, min_cells=8, max_cells=16):
+def estimate_axis_count_spectral(profile, min_cells=8, max_cells=16, grid_len=None, min_prominence=5.0):
+    """B1: cell count = dominant spatial frequency of the ink profile (one letter per cell).
+
+    Arabic letters have very different widths, so the 'ink at cell borders vs centers' test of
+    estimate_axis_count is nearly a tie between neighbouring counts; the FFT peak is not.
+    """
+    n = len(profile)
+    total = grid_len or n
+    p = (profile - profile.mean()) * np.hanning(n)
+    spec = np.abs(np.fft.rfft(p, 16384))
+    freq = np.arange(len(spec)) * n / 16384.0 * (total / n)  # cycles over the whole grid width
+    scores = {k: spec[np.abs(freq - k) < 0.45].max() for k in range(min_cells, max_cells + 1)}
+    band = spec[(freq >= min_cells - 0.5) & (freq <= max_cells + 0.5)]
+    best = max(scores, key=scores.get)
+    return best if scores[best] >= min_prominence * (np.median(band) + 1e-9) else None
+
+
+def estimate_grid_dimensions(warped, min_cells=8, max_cells=16, lang="en"):
     gray = cv.cvtColor(warped, cv.COLOR_BGR2GRAY) if warped.ndim == 3 else warped
     binary = cv.adaptiveThreshold(
         gray, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 15, 5
     )
     m = max(2, int(0.02 * min(binary.shape)))
     ink = (binary[m:-m, m:-m] > 0).astype(np.float32)
+
+    if lang == "ar":
+        rows = estimate_axis_count_spectral(ink.mean(axis=1), min_cells, max_cells, binary.shape[0])
+        cols = estimate_axis_count_spectral(ink.mean(axis=0), min_cells, max_cells, binary.shape[1])
+        if rows is not None and cols is not None:
+            return rows, cols
 
     rows = estimate_axis_count(ink.mean(axis=1), min_cells, max_cells)
     cols = estimate_axis_count(ink.mean(axis=0), min_cells, max_cells)
@@ -172,7 +195,7 @@ def build_cell_map(rows, cols, cell_size, H_inv):
     return cell_map
 
 
-def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=48):
+def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, lang="en"):
     small = downscale_for_detection(full_frame, scale)
 
     # adaptive threshold + canny + contour extraction
@@ -206,7 +229,7 @@ def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=
     corners = order_corners(raw_corners)
     corners = refine_corners_subpix(full_frame, corners)
     warped, H, H_inv = warp_grid(full_frame, corners, warp_size, warp_size)
-    rows, cols = estimate_grid_dimensions(warped)
+    rows, cols = estimate_grid_dimensions(warped, lang=lang)
 
     result.update(found=True, score=score, corners=corners, warped=warped, H=H, H_inv=H_inv)
     if rows is None or cols is None:

@@ -16,13 +16,17 @@ EXPECTED_HOLES: Dict[str, int] = {ch: (2 if ch == "B" else 1 if ch in "ADOPQR" e
 WIDE_LETTERS = {"M", "W"}
 
 
-def load_words_from_file(filepath: str):
-    """Load target words from a text file (one per line, or comma/space separated)."""
+def load_words_from_file(filepath: str, lang: str = "en"):
+    """Load target words from a text file (one per line, or comma/space separated). lang='ar' keeps Arabic letters (UTF-8)."""
     words: List[str] = []
     seen = set()
-    with open(filepath, "r", encoding="utf-8") as f:
-        for token in f.read().replace(",", " ").split():
-            clean = "".join(ch for ch in token.strip().upper() if ch.isalpha())
+    with open(filepath, "r", encoding="utf-8-sig") as f:
+        for token in f.read().replace(",", " ").replace("،", " ").split():
+            if lang == "ar":
+                from .arabic import normalize_arabic_word
+                clean = normalize_arabic_word(token)
+            else:
+                clean = "".join(ch for ch in token.strip().upper() if ch.isalpha())
             if clean and clean not in seen:
                 seen.add(clean)
                 words.append(clean)
@@ -55,8 +59,11 @@ def _zero_mean_unit_norm(mat: np.ndarray):
     return out
 
 
-def generate_letter_templates(size: int = 24, fonts: Optional[List[int]] = None, thicknesses: Tuple[int, ...] = (1, 2, 3)):
-    """Precompute multi-font, multi-thickness A-Z templates for single-shot BLAS NCC matching."""
+def generate_letter_templates(size: int = 24, fonts: Optional[List[int]] = None, thicknesses: Tuple[int, ...] = (1, 2, 3), lang: str = "en"):
+    """Precompute multi-font, multi-thickness A-Z templates for single-shot BLAS NCC matching (lang='ar': B1 Arabic bodies)."""
+    if lang == "ar":
+        from .arabic import generate_arabic_templates
+        return generate_arabic_templates()
     fonts = fonts or DEFAULT_FONTS
     vectors = []
     for ch in string.ascii_uppercase:
@@ -106,9 +113,12 @@ def normalize_cell_patch(cell_gray: np.ndarray, size: int = 24, margin_ratio: fl
     return _center_and_resize_binary(clean, size=size), holes, aspect_ratio
 
 
-def extract_cells_and_features(warped_grid: np.ndarray, rows: int, cols: int, size: int = 24, margin_ratio: float = 0.14):
-    """Segment all cells ONCE and return (patches_arr, holes_grid, aspect_grid, raw_cells)."""
+def extract_cells_and_features(warped_grid: np.ndarray, rows: int, cols: int, size: int = 24, margin_ratio: float = 0.14, lang: str = "en"):
+    """Segment all cells ONCE and return (patches_arr, holes_grid, aspect_grid, raw_cells). lang='ar': holes_grid = dot count."""
     gray = warped_grid if warped_grid.ndim == 2 else cv.cvtColor(warped_grid, cv.COLOR_BGR2GRAY)
+    if lang == "ar":
+        from .arabic import extract_cells_and_features_ar
+        return extract_cells_and_features_ar(gray, rows, cols, size=size, margin_ratio=margin_ratio)
     h, w = gray.shape
     ys, xs = np.linspace(0, h, rows + 1, dtype=int), np.linspace(0, w, cols + 1, dtype=int)
     patches_arr = np.zeros((rows, cols, size, size), dtype=np.float32)
@@ -145,12 +155,18 @@ def classify_patch_grid(patches_2d: np.ndarray, template_bank: dict, holes_2d: O
     """Classify all cells in one BLAS matrix multiply; return (letter_grid, conf_grid, candidates_grid)."""
     rows, cols, size, _ = patches_2d.shape
     n_cells = rows * cols
-    flat_patches = patches_2d.reshape(n_cells, size * size)
-    non_empty = np.count_nonzero(flat_patches, axis=1) > 0
-    raw_scores = _zero_mean_unit_norm(flat_patches) @ template_bank["matrix"].T
-    letter_scores = raw_scores.reshape(n_cells, 26, template_bank["per_letter"]).max(axis=2)
-    if use_secondary_features and holes_2d is not None and aspect_2d is not None:
-        letter_scores = apply_secondary_feature_boost(letter_scores, holes_2d.ravel(), aspect_2d.ravel())
+    alphabet = ALPHABET
+    if template_bank.get("lang") == "ar":
+        from .arabic import classify_scores_ar
+        letter_scores, non_empty = classify_scores_ar(patches_2d, template_bank, holes_2d, use_secondary_features)
+        alphabet = template_bank["alphabet"]
+    else:
+        flat_patches = patches_2d.reshape(n_cells, size * size)
+        non_empty = np.count_nonzero(flat_patches, axis=1) > 0
+        raw_scores = _zero_mean_unit_norm(flat_patches) @ template_bank["matrix"].T
+        letter_scores = raw_scores.reshape(n_cells, 26, template_bank["per_letter"]).max(axis=2)
+        if use_secondary_features and holes_2d is not None and aspect_2d is not None:
+            letter_scores = apply_secondary_feature_boost(letter_scores, holes_2d.ravel(), aspect_2d.ravel())
     top_idx = np.argsort(-letter_scores, axis=1)[:, :top_k]
     letter_grid: List[List[str]] = []
     conf_grid = np.zeros((rows, cols), dtype=np.float32)
@@ -159,7 +175,7 @@ def classify_patch_grid(patches_2d: np.ndarray, template_bank: dict, holes_2d: O
         row_letters, row_cands = [], []
         for c in range(cols):
             fi = r * cols + c
-            cands = [("?", 0.0)] * top_k if not non_empty[fi] else [(str(ALPHABET[j]), float(letter_scores[fi, j])) for j in top_idx[fi]]
+            cands = [("?", 0.0)] * top_k if not non_empty[fi] else [(str(alphabet[j]), float(letter_scores[fi, j])) for j in top_idx[fi]]
             row_letters.append(cands[0][0])
             conf_grid[r, c] = cands[0][1]
             row_cands.append(cands)
@@ -298,7 +314,8 @@ def _rotate_raw_cells(raw_cells: List[List[np.ndarray]], rot_idx: int):
 def solve_grid(warped_grid: np.ndarray, rows: int, cols: int, words: List[str], templates: Optional[dict] = None, max_mismatches: int = 2, try_rotations: bool = True, preferred_rot_idx: Optional[int] = None, use_secondary_features: bool = True, free_path: bool = False):
     if templates is None:
         templates = generate_letter_templates()
-    patches_0, holes_0, aspect_0, raw_cells_0 = extract_cells_and_features(warped_grid, rows, cols, size=templates["size"])
+    lang = templates.get("lang", "en")
+    patches_0, holes_0, aspect_0, raw_cells_0 = extract_cells_and_features(warped_grid, rows, cols, size=templates["size"], lang=lang)
     if not try_rotations:
         rot_order = [0]
     elif preferred_rot_idx in (0, 1, 2, 3):
@@ -337,7 +354,7 @@ def solve_grid(warped_grid: np.ndarray, rows: int, cols: int, words: List[str], 
                 mapped_found[w] = mapped_list
             word_results = {w: {"found": w in mapped_found, "occurrences": len(mapped_found.get(w, [])), "matches": mapped_found.get(w, [])} for w in clean_words}
             best_result = {
-                "rot_idx": rot_idx, "rotation_deg": rot_idx * 90, "letter_grid": grid_letters, "conf_grid": conf_grid,
+                "lang": lang, "rot_idx": rot_idx, "rotation_deg": rot_idx * 90, "letter_grid": grid_letters, "conf_grid": conf_grid,
                 "candidates_grid": cands_grid, "holes_grid": rot_holes, "aspect_grid": rot_aspect,
                 "raw_cells": _rotate_raw_cells(raw_cells_0, rot_idx), "corrected_cells": corrected_cells_rot,
                 "found": mapped_found, "missing": [w for w in clean_words if w not in mapped_found],
@@ -396,7 +413,8 @@ def format_solution_report(solution: dict, words: List[str]):
         "-" * 68,
         "Recognized Grid:",
     ]
-    lines.extend(f"  Row {r:02d}: " + " ".join(row) for r, row in enumerate(solution["letter_grid"]))
+    rtl = solution.get("lang") == "ar"  # Arabic paper is read right-to-left: print each row as it looks on the paper
+    lines.extend(f"  Row {r:02d}: " + " ".join(reversed(row) if rtl else row) for r, row in enumerate(solution["letter_grid"]))
     lines.extend(["-" * 68, "Per-Word Search Results:"])
     word_results = solution.get("word_results", {})
     for raw_w in words:
@@ -417,11 +435,11 @@ def format_solution_report(solution: dict, words: List[str]):
     return "\n".join(lines)
 
 
-def evaluate_confusion_matrix(true_grid: List[List[str]], pred_grid: List[List[str]], print_report: bool = True):
-    """Compute accuracy, 26x26 confusion matrix, and top misread letter pairs."""
-    labels = list(string.ascii_uppercase)
+def evaluate_confusion_matrix(true_grid: List[List[str]], pred_grid: List[List[str]], print_report: bool = True, labels: Optional[List[str]] = None):
+    """Compute accuracy, confusion matrix (26x26 by default, 28x28 with the Arabic labels), and top misread letter pairs."""
+    labels = labels or list(string.ascii_uppercase)
     idx_map = {ch: i for i, ch in enumerate(labels)}
-    cm = np.zeros((26, 26), dtype=int)
+    cm = np.zeros((len(labels), len(labels)), dtype=int)
     total, correct, pair_counts = 0, 0, {}
     for r in range(len(true_grid)):
         for c in range(len(true_grid[0])):
@@ -451,9 +469,9 @@ def evaluate_confusion_matrix(true_grid: List[List[str]], pred_grid: List[List[s
     return {"accuracy": accuracy, "total": total, "correct": correct, "confusion_matrix": cm, "labels": labels, "top_errors": top_errors}
 
 
-def save_confusion_matrix_report(true_grid: List[List[str]], pred_grid: List[List[str]], output_path: str = "confusion_matrix_report.png", show: bool = False):
+def save_confusion_matrix_report(true_grid: List[List[str]], pred_grid: List[List[str]], output_path: str = "confusion_matrix_report.png", show: bool = False, labels: Optional[List[str]] = None):
     """Evaluate Reader with Confusion Matrix, print detailed cell errors, and save heatmap PNG."""
-    res = evaluate_confusion_matrix(true_grid, pred_grid, print_report=True)
+    res = evaluate_confusion_matrix(true_grid, pred_grid, print_report=True, labels=labels)
     detailed_errors = [
         {"coord": (r, c), "true": true_grid[r][c].strip().upper(), "pred": pred_grid[r][c].strip().upper()}
         for r in range(len(true_grid)) for c in range(len(true_grid[0]))

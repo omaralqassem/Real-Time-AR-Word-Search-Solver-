@@ -70,7 +70,8 @@ def detect_occlusions(warped_bgr, rows, cols, bg_chroma=None):
 
 
 class GridTracker:
-    def __init__(self, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, blur_thresh=25.0):
+    def __init__(self, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, blur_thresh=25.0, lang="en"):
+        self.lang = lang
         self.scale = scale
         self.min_score = min_score
         self.warp_size = warp_size
@@ -166,7 +167,7 @@ class GridTracker:
         return False, None, 999.0, 0
 
     def _vote_letters(self, warped_norm, templates, use_sec, occ_mask):
-        patches, holes, aspect, _ = extract_cells_and_features(warped_norm, self.rows, self.cols, size=templates["size"])
+        patches, holes, aspect, _ = extract_cells_and_features(warped_norm, self.rows, self.cols, size=templates["size"], lang=templates.get("lang", "en"))
         letters, conf, _ = classify_patch_grid(patches, templates, holes, aspect, use_sec, top_k=1)
         self.votes.append((letters, conf, occ_mask))
         self.warped_buf.append(warped_norm)
@@ -198,7 +199,7 @@ class GridTracker:
 
         if self.state == "SEARCH":
             self.full_detect_frames += 1
-            det = detect_grid(frame, self.scale, self.min_score, self.warp_size, self.cell_size)
+            det = detect_grid(frame, self.scale, self.min_score, self.warp_size, self.cell_size, self.lang)
             if det["found"] and det["rows"] and det["cols"]:
                 self.corners, self.H, self.H_inv = det["corners"], det["H"], det["H_inv"]
                 self.rows, self.cols, self.cell_map, self.score = det["rows"], det["cols"], det["cell_map"], det["score"]
