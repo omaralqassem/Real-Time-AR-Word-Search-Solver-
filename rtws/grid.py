@@ -2,6 +2,7 @@ import os
 import cv2 as cv
 import numpy as np
 
+from .video import save_json
 
 def downscale_for_detection(frame, scale=0.5):
     h, w = frame.shape[:2]
@@ -216,6 +217,8 @@ def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=
     cell_map = build_cell_map(rows, cols, cell_size, H_inv)
 
     result.update(warped=warped_sq, H=H, H_inv=H_inv, rows=rows, cols=cols, cell_map=cell_map)
+
+    save_json(result,"t2_grid_summary.json" )
     return result
 
 

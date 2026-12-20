@@ -291,7 +291,8 @@ class GridTracker:
                     self.reset()
 
         found = self.state in ("LOCK", "READ", "TRACK") and self.corners is not None
-        return {
+
+        result = {
             "found": found,
             "state": self.state,
             "corners": self.corners,
@@ -311,3 +312,6 @@ class GridTracker:
             "full_detect_pct": 100.0 * self.full_detect_frames / max(self.total_frames, 1),
             "solve_warp": solve_warp,
         }
+
+        save_json(result, "t4_tracker.json")
+        return result
