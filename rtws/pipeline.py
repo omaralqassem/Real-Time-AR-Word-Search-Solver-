@@ -4,6 +4,7 @@ import cv2 as cv
 import numpy as np
 
 from .ARProjector import WORD_COLORS, ARProjector
+from .arabic import detect_language, put_text, text_width
 from .search_worker import SearchWorker
 from .video import VideoSource, show_text_window
 from .search import (
@@ -15,7 +16,7 @@ from .search import (
 from .tracker import GridTracker, STATE_COLORS
 
 
-def draw_status_bar(frame, words, found_dict, state, fps, med_fps, corner_err, debug=False, paused=False):
+def draw_status_bar(frame, words, found_dict, state, fps, med_fps, corner_err, debug=False, paused=False, lang="en"):
     h, w = frame.shape[:2]
     bar_h = 68
     overlay = frame.copy()
@@ -32,7 +33,8 @@ def draw_status_bar(frame, words, found_dict, state, fps, med_fps, corner_err, d
     found_keys = list(found_dict.keys()) if found_dict else []
     color_map = {word: WORD_COLORS[idx % len(WORD_COLORS)] for idx, word in enumerate(found_keys)}
 
-    x = 14
+    rtl = lang == "ar"  # Arabic: the word list starts at the right edge of the bar
+    x = w - 14 if rtl else 14
     for word in words:
         if word in color_map:
             col = color_map[word]
@@ -41,19 +43,23 @@ def draw_status_bar(frame, words, found_dict, state, fps, med_fps, corner_err, d
         else:
             col = (120, 120, 150)
             label = word
-        cv.putText(frame, label, (x, 54), cv.FONT_HERSHEY_SIMPLEX, 0.56, col, 2, cv.LINE_AA)
-        x += cv.getTextSize(label, cv.FONT_HERSHEY_SIMPLEX, 0.56, 2)[0][0] + 14
-        if x > w - 80:
+        label_w = text_width(label, 0.56, 2)
+        put_text(frame, label, (x - label_w if rtl else x, 54), 0.56, col, 2)
+        x += -(label_w + 14) if rtl else label_w + 14
+        if (x < 80) if rtl else (x > w - 80):
             break
 
     return frame
 
 
-def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, height=720, snapshot_dir="snapshots", free_path=False):
-    words = load_words_from_file(words_file) if os.path.exists(words_file) else ["PYTHON", "VISION", "OPENCV", "MATRIX", "LEVEL"]
+def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, height=720, snapshot_dir="snapshots", free_path=False, lang="auto"):
+    if lang == "auto":
+        lang = detect_language(words_file) if os.path.exists(words_file) else "en"
+    default_words = ["كاميرا", "رؤية", "مصفوفة", "حاسوب", "صورة"] if lang == "ar" else ["PYTHON", "VISION", "OPENCV", "MATRIX", "LEVEL"]
+    words = load_words_from_file(words_file, lang) if os.path.exists(words_file) else default_words
     video = VideoSource(source, width=width, height=height)
-    templates = generate_letter_templates(size=24)
-    tracker = GridTracker()
+    templates = generate_letter_templates(size=24, lang=lang)
+    tracker = GridTracker(lang=lang)
     projector = ARProjector()
     worker = SearchWorker(templates, words, free_path=free_path)
     os.makedirs(snapshot_dir, exist_ok=True)
@@ -128,7 +134,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                         cv.circle(vis, pt, 3, (0, 140, 255) if (occ is not None and occ[r, c]) else (0, 0, 255), -1)
             if mirror:
                 frame = cv.flip(frame, 1)
-            vis = draw_status_bar(vis, words, sol["found"] if sol else None, st, fps, med_fps, corner_err, debug, paused)
+            vis = draw_status_bar(vis, words, sol["found"] if sol else None, st, fps, med_fps, corner_err, debug, paused, lang)
             cv.imshow("AR Word Search Solver", vis)
 
             if debug:

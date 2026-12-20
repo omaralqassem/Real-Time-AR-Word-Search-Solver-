@@ -7,6 +7,7 @@ import cv2 as cv
 import numpy as np
 
 from .ARProjector import WORD_COLORS
+from .arabic import put_text
 from .search import DIRECTIONS, _is_low_confidence_cell
 from .video import save_json
 
@@ -258,8 +259,8 @@ def build_freepath_overlay(
             alt_tag = f" ({chosen_idx + 1}/{len(matches)})" if len(matches) > 1 else ""
             doubt_tag = " (?)" if m["mismatches"] else ""
             tag = f"{word}{alt_tag}{doubt_tag}"
-            cv.putText(canvas, tag, (lx, ly), cv.FONT_HERSHEY_SIMPLEX, 0.46, color, 2, cv.LINE_AA)
-            cv.putText(alpha, tag, (lx, ly), cv.FONT_HERSHEY_SIMPLEX, 0.46, 255, 2, cv.LINE_AA)
+            put_text(canvas, tag, (lx, ly), 0.46, color, 2)
+            put_text(alpha, tag, (lx, ly), 0.46, 255, 2)
 
     return canvas, alpha
 

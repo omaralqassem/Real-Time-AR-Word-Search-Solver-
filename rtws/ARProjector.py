@@ -1,6 +1,8 @@
 import numpy as np
 import cv2 as cv
 
+from .arabic import put_text
+
 
 WORD_COLORS = [
     (0, 220, 0),
@@ -75,8 +77,8 @@ class ARProjector:
                     lx = int((segs[0][0][1] + 0.2) * cell_size)
                     ly = max(14, int((segs[0][0][0] + 0.25) * cell_size))
                     tag = f"{word}{' #' + str(occ_idx) if len(matches) > 1 else ''}{' (?)' if m['mismatches'] else ''}"
-                    cv.putText(canvas, tag, (lx, ly), cv.FONT_HERSHEY_SIMPLEX, 0.48, color, 2, cv.LINE_AA)
-                    cv.putText(alpha, tag, (lx, ly), cv.FONT_HERSHEY_SIMPLEX, 0.48, 255, 2, cv.LINE_AA)
+                    put_text(canvas, tag, (lx, ly), 0.48, color, 2)
+                    put_text(alpha, tag, (lx, ly), 0.48, 255, 2)
 
         return canvas, alpha
 
