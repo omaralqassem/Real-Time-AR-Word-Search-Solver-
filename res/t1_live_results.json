@@ -1,0 +1,22 @@
+{
+    "source": "0",
+    "source_type": "camera",
+    "resolution": "1280x720",
+    "frames_processed": 1407,
+    "median_fps": 34.24,
+    "meets_15_fps_target": true,
+    "median_stage_times_ms": {
+        "capture_ms": 11.42,
+        "prep_ms": 0.4,
+        "gaussian_ms": 0.07,
+        "median_ms": 0.6,
+        "bilateral_ms": 4.3,
+        "otsu_ms": 0.22,
+        "adaptive_ms": 1.32
+    },
+    "median_psnr_db": {
+        "gaussian_db": 24.77,
+        "median_db": 21.62,
+        "bilateral_db": 29.88
+    }
+}

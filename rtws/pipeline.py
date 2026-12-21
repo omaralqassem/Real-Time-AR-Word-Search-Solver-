@@ -6,14 +6,15 @@ import numpy as np
 from .ARProjector import WORD_COLORS, ARProjector
 from .arabic import detect_language, put_text, text_width
 from .search_worker import SearchWorker
-from .video import VideoSource, show_text_window
+from .video import VideoSource, show_text_window, save_json
 from .search import (
     load_words_from_file,
     generate_letter_templates,
     format_solution_report,
-    save_low_confidence_report,
+    save_low_confidence_report, save_confusion_matrix_report
 )
 from .tracker import GridTracker, STATE_COLORS
+
 
 
 def draw_status_bar(frame, words, found_dict, state, fps, med_fps, corner_err, debug=False, paused=False, lang="en"):
@@ -67,6 +68,17 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
     paused = debug = False
     frame = res = last_warp = last_printed = None
     snap_cnt = rep_cnt = 0
+    cm_cnt = 0
+    TRUE_GRID = [
+        list("GXEDDATA"),
+        list("VLFLOWVS"),
+        list("AIQNWQHY"),
+        list("VNJBOAVN"),
+        list("GEVYCDVC"),
+        list("VRPTOTEE"),
+        list("MMIEDFPD"),
+        list("AYBDEDQG"),
+    ]
     prev_t = time.perf_counter()
     fps = med_fps = t_cap = t_trk = corner_err = 0.0
     fps_hist, err_hist = [], []
@@ -172,13 +184,40 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 if last_warp is not None:
                     worker.submit(last_warp, res["rows"], res["cols"], force=True)
             elif key in (ord("g"), ord("G")) and sol:
-                print(format_solution_report(sol, words))
+                res=format_solution_report(sol, words)
+                save_json(res, "./res/t3_summary.json")
+            elif key in (ord("c"), ord("C")) and sol:
+                pred_grid = sol["letter_grid"]
+                if len(pred_grid) == len(TRUE_GRID) and len(pred_grid[0]) == len(TRUE_GRID[0]):
+                    cm_cnt += 1
+                    png_path = os.path.join(snapshot_dir, f"./snapshots/confusion_matrix_{cm_cnt:02d}.png")
+                    json_path = os.path.join(snapshot_dir, f"./res/confusion_matrix_{cm_cnt:02d}.json")
+                    cm_res = save_confusion_matrix_report(TRUE_GRID, pred_grid, output_path=png_path, show=False)
+                    save_json({
+                        "accuracy": float(cm_res["accuracy"]),
+                        "total": int(cm_res["total"]),
+                        "correct": int(cm_res["correct"]),
+                        "labels": cm_res["labels"],
+                        "top_errors": [
+                            {"true": t, "pred": p, "count": int(cnt)}
+                            for (t, p), cnt in cm_res["top_errors"]
+                        ],
+                        "detailed_errors": [
+                            {"coord": list(err["coord"]), "true": err["true"], "pred": err["pred"]}
+                            for err in cm_res["detailed_errors"]
+                        ],
+                        "confusion_matrix": cm_res["confusion_matrix"].tolist(),
+                    }, json_path)
+                    print(f"[CM] Saved {png_path} and {json_path}")
+                else:
+                    print(
+                        f"[CM] Grid size mismatch: pred={len(pred_grid)}x{len(pred_grid[0])}, true={len(TRUE_GRID)}x{len(TRUE_GRID[0])}")
             elif key in (ord("e"), ord("E")) and sol:
                 rep_cnt += 1
                 save_low_confidence_report(sol, top_n=5, output_path=os.path.join(snapshot_dir, f"low_conf_{rep_cnt:02d}.png"))
             elif key in (ord("s"), ord("S")):
                 snap_cnt += 1
-                cv.imwrite(os.path.join(snapshot_dir, f"ar_snapshot_{snap_cnt:02d}.png"), vis)
+                cv.imwrite(os.path.join(snapshot_dir, f"solution_snapshot_{snap_cnt:02d}.png"), vis)
             elif key in (ord("n"), ord("N")) and free_path:
                 alt_idx += 1
     finally:

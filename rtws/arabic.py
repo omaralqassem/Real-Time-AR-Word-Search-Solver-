@@ -234,7 +234,7 @@ def evaluate_reader(lang, bank, cell_px, blur=0.0, n_grids=6, size=12, use_dots=
     return acc, dots_ok / max(dotted, 1), truth, pred
 
 
-def benchmark_b1(results_path="b1_benchmark_results.json", out_dir="b1_results"):
+def benchmark_b1(results_path="./res/1_benchmark_results.json", out_dir="b1_results"):
     from .search import generate_letter_templates, save_confusion_matrix_report
     os.makedirs(out_dir, exist_ok=True)
     banks = {"ar": generate_letter_templates(lang="ar"), "en": generate_letter_templates(size=24)}

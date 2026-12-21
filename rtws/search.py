@@ -6,6 +6,10 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import numpy as np
 
+
+from .video import save_json
+
+
 DIRECTIONS: List[Tuple[int, int, str]] = [
     (0, 1, "R"), (0, -1, "L"), (1, 0, "D"), (-1, 0, "U"),
     (1, 1, "DR"), (1, -1, "DL"), (-1, 1, "UR"), (-1, -1, "UL"),
@@ -484,4 +488,5 @@ def save_confusion_matrix_report(true_grid: List[List[str]], pred_grid: List[Lis
     plt.show() if show else plt.close(fig)
     print(f"Saved Confusion Matrix figure: {output_path}")
     res["detailed_errors"] = detailed_errors
+
     return res

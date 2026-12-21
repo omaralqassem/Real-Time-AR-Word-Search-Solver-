@@ -6,8 +6,21 @@
   <component name="ChangeListManager">
     <list default="true" id="89bfdf36-275f-4c91-b9e6-b3e8fe6d6280" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README_MISHAN_ALLAH.txt" beforeDir="false" afterPath="$PROJECT_DIR$/README_MISHAN_ALLAH.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rtws/arabic.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/arabic.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rtws/free_path.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/free_path.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rtws/grid.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/grid.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rtws/pipeline.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/pipeline.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rtws/search.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/search.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/rtws/tracker.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/tracker.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/rtws/video.py" beforeDir="false" afterPath="$PROJECT_DIR$/rtws/video.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/snapshots/low_conf_01.png" beforeDir="false" afterPath="$PROJECT_DIR$/snapshots/low_conf_01.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/t2_grid_summary.json" beforeDir="false" afterPath="$PROJECT_DIR$/t2_grid_summary.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/t4_tracker_LOCK_summary.json" beforeDir="false" afterPath="$PROJECT_DIR$/t4_tracker_LOCK_summary.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/t4_tracker_LOST_summary.json" beforeDir="false" afterPath="$PROJECT_DIR$/t4_tracker_LOST_summary.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/t4_tracker_READ_summary.json" beforeDir="false" afterPath="$PROJECT_DIR$/t4_tracker_READ_summary.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/t4_tracker_SEARCH_summary.json" beforeDir="false" afterPath="$PROJECT_DIR$/t4_tracker_SEARCH_summary.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/t4_tracker_TRACK_summary.json" beforeDir="false" afterPath="$PROJECT_DIR$/t4_tracker_TRACK_summary.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

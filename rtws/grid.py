@@ -44,7 +44,7 @@ def warp_grid(image, corners, w, h):
     dst = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
     H = cv.getPerspectiveTransform(src, dst)
     H_inv = cv.getPerspectiveTransform(dst, src)
-    return cv.warpPerspective(image, H, (w, h)), H, H_inv
+    return cv.warpPerspective(image, H, (w, h), flags=cv.INTER_CUBIC), H, H_inv
 
 
 def estimate_axis_count(profile, min_cells=8, max_cells=16):
@@ -156,7 +156,7 @@ def select_grid_frame(binary, contours, min_score=0.55):
 
         quad = approx.reshape(4, 2).astype(np.float32)
         sides = [np.linalg.norm(quad[(i + 1) % 4] - quad[i]) for i in range(4)]
-        if min(sides) < 20 or max(sides) / (min(sides) + 1e-6) > 3.5:
+        if min(sides) < 20 or max(sides) / (min(sides) + 1e-6) > 4.5:
             continue
 
         all_quads.append(quad)
@@ -189,8 +189,60 @@ def build_cell_map(rows, cols, cell_size, H_inv):
             }
     return cell_map
 
+def tighten_corners_to_letters(full_frame, corners, warped, H_inv, rows, cols, cell_size):
+    """Snap outer-box corners slightly inward to remove border padding without collapsing."""
+    if warped is None or H_inv is None or not rows or not cols:
+        return corners, warped, None, H_inv, None
 
-def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, lang="en"):
+    gray = cv.cvtColor(warped, cv.COLOR_BGR2GRAY) if warped.ndim == 3 else warped
+    H, W = gray.shape[:2]
+
+    by, bx = max(2, int(H * 0.04)), max(2, int(W * 0.04))
+    inner = gray[by:H - by, bx:W - bx]
+    bw = cv.adaptiveThreshold(
+        inner, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 15, 8
+    )
+
+    # Skip boards that already have inner grid lines
+    if (
+        np.sum((bw > 0).mean(axis=1) > 0.65) >= (rows - 1)
+        or np.sum((bw > 0).mean(axis=0) > 0.65) >= (cols - 1)
+    ):
+        return corners, warped, None, H_inv, None
+
+    ys = np.where((bw > 0).mean(axis=1) > 0.015)[0] + by
+    xs = np.where((bw > 0).mean(axis=0) > 0.015)[0] + bx
+    if len(ys) < 10 or len(xs) < 10:
+        return corners, warped, None, H_inv, None
+
+    y0, y1 = float(ys[0]), float(ys[-1])
+    x0, x1 = float(xs[0]), float(xs[-1])
+
+    pitch_x = (x1 - x0) / max(cols - 0.5, 1.0)
+    pitch_y = (y1 - y0) / max(rows - 0.5, 1.0)
+    cx0 = max(0.0, x0 - 0.25 * pitch_x)
+    cx1 = min(float(W), x1 + 0.25 * pitch_x)
+    cy0 = max(0.0, y0 - 0.25 * pitch_y)
+    cy1 = min(float(H), y1 + 0.25 * pitch_y)
+
+    # Safety clamp: never shrink more than 12% on any side
+    cx0 = min(cx0, 0.12 * W)
+    cx1 = max(cx1, 0.88 * W)
+    cy0 = min(cy0, 0.12 * H)
+    cy1 = max(cy1, 0.88 * H)
+
+    warp_quad = np.array(
+        [[cx0, cy0], [cx1, cy0], [cx1, cy1], [cx0, cy1]], dtype=np.float32
+    ).reshape(-1, 1, 2)
+    tight_corners = cv.perspectiveTransform(warp_quad, H_inv).reshape(4, 2)
+
+    tight_warped, H_new, H_inv_new = warp_grid(
+        full_frame, tight_corners, cols * cell_size, rows * cell_size
+    )
+    tight_cell_map = build_cell_map(rows, cols, cell_size, H_inv_new)
+    return tight_corners, tight_warped, H_new, H_inv_new, tight_cell_map
+
+def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=64, lang="en"):
     small = downscale_for_detection(full_frame, scale)
 
     # adaptive threshold + canny + contour extraction
@@ -231,10 +283,15 @@ def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=
         return result
 
     warped_sq, H, H_inv = warp_grid(full_frame, corners, cols * cell_size, rows * cell_size)
+    corners, warped_sq, H_new, H_inv_new, cell_map_new = tighten_corners_to_letters(
+        full_frame, corners, warped_sq, H_inv, rows, cols, cell_size
+    )
+    if H_new is not None:
+        H, H_inv, cell_map = H_new, H_inv_new, cell_map_new
+    else:
+        cell_map = build_cell_map(rows, cols, cell_size, H_inv)
 
-    cell_map = build_cell_map(rows, cols, cell_size, H_inv)
-
-    result.update(warped=warped_sq, H=H, H_inv=H_inv, rows=rows, cols=cols, cell_map=cell_map)
+    result.update(corners=corners, warped=warped_sq, H=H, H_inv=H_inv, rows=rows, cols=cols, cell_map=cell_map)
     summary = {
         "found": bool(result["found"]),
         "score": float(result["score"]),
@@ -253,7 +310,7 @@ def detect_grid(full_frame, scale=0.5, min_score=0.55, warp_size=600, cell_size=
         "rows": int(result["rows"]) if result["rows"] is not None else None,
         "cols": int(result["cols"]) if result["cols"] is not None else None,
     }
-    save_json(summary,"t2_grid_summary.json" )
+    save_json(summary,"./res/t2_grid_summary.json" )
     return result
 
 

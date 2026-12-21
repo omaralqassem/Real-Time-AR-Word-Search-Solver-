@@ -18,6 +18,9 @@ d toggles debug windows (Warped Grid + Pipeline Status)
 r resets tracking
 p pauses
 s saves a screenshot
+e for saving a low-confidence report (top 5 words)
+g t3 summary for the solution
+c to save the image photo
 q/Esc exits
 
 

@@ -265,7 +265,7 @@ def build_freepath_overlay(
     return canvas, alpha
 
 
-def benchmark_b2_16x16(trials: int = 50, results_path: str = "b2_benchmark_results.json"):
+def benchmark_b2_16x16(trials: int = 50, results_path: str = "./res/b2_benchmark_results.json"):
     random.seed(42)
     rows, cols = 16, 16
     words = ["COMPUTER", "VISION", "MATRIX", "OPTICAL", "CAMERA", "TRACKER", "HOMOGRAPHY", "PYRAMID", "CONTOUR", "FILTER"]

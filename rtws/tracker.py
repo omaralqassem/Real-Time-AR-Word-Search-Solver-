@@ -14,17 +14,34 @@ STATE_COLORS = {
     "LOST": (0, 0, 255),
 }
 
-
+_CLAHE = cv.createCLAHE(2.5, (8, 8))
 def normalize_lighting(gray):
-    bg = cv.GaussianBlur(gray, (0, 0), 25)
+    h, w = gray.shape[:2]
+    small = cv.resize(gray, (max(1, w // 4), max(1, h // 4)), interpolation=cv.INTER_AREA)
+    bg_small = cv.GaussianBlur(small, (0, 0), 6.25)
+    bg = cv.resize(bg_small, (w, h), interpolation=cv.INTER_LINEAR)
     norm = cv.divide(gray, np.maximum(bg, 1), scale=255)
-    return cv.createCLAHE(2.5, (8, 8)).apply(norm)
+    clahe = _CLAHE.apply(norm)
+    # Unsharp mask خفيف لتوضيح الأحرف البعيدة الممطوطة
+    blur = cv.GaussianBlur(clahe, (0, 0), 1.2)
+    return cv.addWeighted(clahe, 1.5, blur, -0.5, 0)
 
 
 def blur_variance(gray, corners):
     x, y, w, h = cv.boundingRect(np.int32(corners))
-    roi = gray[max(0, y):y + h, max(0, x):x + w]
-    return float(cv.Laplacian(roi, cv.CV_64F).var()) if roi.size > 256 else 0.0
+    x0, y0 = max(0, x), max(0, y)
+    roi = gray[y0:y + h, x0:x + w]
+    if roi.size <= 128:
+        return 0.0
+
+    # قناع للرباعي المائل فقط لاستبعاد الخلفية الفارغة
+    mask = np.zeros(roi.shape, dtype=np.uint8)
+    shifted = np.int32(corners) - np.array([x0, y0])
+    cv.fillConvexPoly(mask, shifted, 255)
+
+    lap = cv.Laplacian(roi, cv.CV_32F)
+    vals = lap[mask > 0]
+    return float(vals.var()) if vals.size > 128 else 0.0
 
 
 def estimate_tilt_deg(corners, rows, cols):
@@ -61,7 +78,7 @@ def detect_occlusions(warped_bgr, rows, cols, bg_chroma=None):
             if cb.size == 0:
                 continue
             chroma_shift = np.mean(np.linalg.norm(cy[:, :, 1:] - bg_chroma, axis=2) > 14.0)
-            dark = np.mean(cy[:, :, 0] < 75.0)
+            dark = np.mean(cy[:, :, 0] < 55.0)
             ink = np.mean(cb > 0)
             if chroma_shift > 0.30 or dark > 0.55 or ink > 0.62:
                 mask[r, c] = True
@@ -188,6 +205,7 @@ class GridTracker:
 
     def update(self, frame, templates, use_secondary_features=True):
         self.total_frames += 1
+        prev_state = self.state
         gray_raw = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
         gray_trk = cv.GaussianBlur(gray_raw, (3, 3), 0)
         blur_score = blur_variance(gray_raw, self.corners) if self.corners is not None else 0.0
@@ -313,25 +331,25 @@ class GridTracker:
             "full_detect_pct": 100.0 * self.full_detect_frames / max(self.total_frames, 1),
             "solve_warp": solve_warp,
         }
-
-        summary = {
-            "found": bool(result["found"]),
-            "state": result["state"],
-            "corners": result["corners"].tolist() if result["corners"] is not None else None,
-            "H": result["H"].tolist() if result["H"] is not None else None,
-            "H_inv": result["H_inv"].tolist() if result["H_inv"] is not None else None,
-            "warped_shape": list(result["warped"].shape) if result["warped"] is not None else None,
-            "rows": int(result["rows"]) if result["rows"] is not None else None,
-            "cols": int(result["cols"]) if result["cols"] is not None else None,
-            "cell_size": int(result["cell_size"]),
-            "is_blurry": bool(result["is_blurry"]),
-            "reproj_err": float(result["reproj_err"]),
-            "n_inliers": int(result["n_inliers"]),
-            "tilt_deg": float(result["tilt_deg"]),
-            "occluded_mask": result["occluded_mask"].tolist() if result["occluded_mask"] is not None else None,
-            "occluded_ratio": float(result["occluded_ratio"]),
-            "full_detect_pct": float(result["full_detect_pct"]),
-            "solve_warp_shape": list(result["solve_warp"].shape) if result["solve_warp"] is not None else None,
-        }
-        save_json(summary, f"t4_tracker_{result['state']}_summary.json")
+        if self.state != prev_state or solve_warp is not None or self.total_frames % 30 == 0:
+            summary = {
+                "found": bool(result["found"]),
+                "state": result["state"],
+                "corners": result["corners"].tolist() if result["corners"] is not None else None,
+                "H": result["H"].tolist() if result["H"] is not None else None,
+                "H_inv": result["H_inv"].tolist() if result["H_inv"] is not None else None,
+                "warped_shape": list(result["warped"].shape) if result["warped"] is not None else None,
+                "rows": int(result["rows"]) if result["rows"] is not None else None,
+                "cols": int(result["cols"]) if result["cols"] is not None else None,
+                "cell_size": int(result["cell_size"]),
+                "is_blurry": bool(result["is_blurry"]),
+                "reproj_err": float(result["reproj_err"]),
+                "n_inliers": int(result["n_inliers"]),
+                "tilt_deg": float(result["tilt_deg"]),
+                "occluded_mask": result["occluded_mask"].tolist() if result["occluded_mask"] is not None else None,
+                "occluded_ratio": float(result["occluded_ratio"]),
+                "full_detect_pct": float(result["full_detect_pct"]),
+                "solve_warp_shape": list(result["solve_warp"].shape) if result["solve_warp"] is not None else None,
+            }
+            save_json(summary, f"./res/t4_tracker_{result['state']}_summary.json")
         return result

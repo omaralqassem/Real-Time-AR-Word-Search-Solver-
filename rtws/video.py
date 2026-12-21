@@ -213,7 +213,7 @@ def compare_on_image(
     plt.show()
 
 
-def live_preprocessing_loop(source=0,blur_ksize=5,block_size=11,c=2,bilateral_d=9,motion_size=15,noise_sigma=20.0,snapshot_dir="snapshots",width=1280,height=720,results_path="t1_live_results.json",
+def live_preprocessing_loop(source=0,blur_ksize=5,block_size=11,c=2,bilateral_d=9,motion_size=15,noise_sigma=20.0,snapshot_dir="snapshots",width=1280,height=720,results_path="./res/t1_live_results.json",
 ):
     video = VideoSource(source, width=width, height=height)
     os.makedirs(snapshot_dir, exist_ok=True)
