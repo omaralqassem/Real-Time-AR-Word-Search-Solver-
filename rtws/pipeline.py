@@ -11,7 +11,7 @@ from .search import (
     load_words_from_file,
     generate_letter_templates,
     format_solution_report,
-    save_low_confidence_report, save_confusion_matrix_report
+    save_low_confidence_report, save_confusion_matrix_report, save_solution_report
 )
 from .tracker import GridTracker, STATE_COLORS
 
@@ -69,6 +69,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
     frame = res = last_warp = last_printed = None
     snap_cnt = rep_cnt = 0
     cm_cnt = 0
+    sig_cnt=0
     TRUE_GRID = [
         list("GXEDDATA"),
         list("VLFLOWVS"),
@@ -124,6 +125,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 sig = tuple(sorted(sol["found"].keys()))
                 if sig and sig != last_printed:
                     print(format_solution_report(sol, words))
+                    save_solution_report(sol, words, f"./res/t3_{sig}_summary_report.json")
                     last_printed = sig
 
             vis = frame.copy()
@@ -184,8 +186,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 if last_warp is not None:
                     worker.submit(last_warp, res["rows"], res["cols"], force=True)
             elif key in (ord("g"), ord("G")) and sol:
-                res=format_solution_report(sol, words)
-                save_json(res, "./res/t3_summary.json")
+                save_solution_report(sol, words, f"./res/t3_full_summary_report.json")
             elif key in (ord("c"), ord("C")) and sol:
                 pred_grid = sol["letter_grid"]
                 if len(pred_grid) == len(TRUE_GRID) and len(pred_grid[0]) == len(TRUE_GRID[0]):

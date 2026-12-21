@@ -1,0 +1,215 @@
+{
+    "lang": "en",
+    "rotation_deg": 0,
+    "found_count": 8,
+    "total_words": 9,
+    "mean_confidence": 0.747,
+    "min_confidence": 0.519,
+    "recognized_grid": [
+        "O O T S W T T C S I",
+        "M S G Y E W O E O L",
+        "T C Y R Q O N C D A",
+        "T A M T A S N O F Y",
+        "X L M O D P U L X E",
+        "F E M A D E N O Z R",
+        "N R L A B E L O Y W",
+        "U K R W B N L I M W",
+        "P K G W N E T E P O",
+        "P S T V E D E P T W"
+    ],
+    "word_results": {
+        "SENSOR": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        0,
+                        8
+                    ],
+                    "end": [
+                        5,
+                        3
+                    ],
+                    "direction": "DL",
+                    "status": "FOUND_WITH_DOUBT",
+                    "mismatches": 2,
+                    "confidence": 0.78,
+                    "substitutions": [
+                        {
+                            "read_as": "D",
+                            "corrected_to": "O",
+                            "candidate_rank": 2
+                        },
+                        {
+                            "read_as": "A",
+                            "corrected_to": "R",
+                            "candidate_rank": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        "MODEL": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        3,
+                        2
+                    ],
+                    "end": [
+                        7,
+                        6
+                    ],
+                    "direction": "DR",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.742,
+                    "substitutions": []
+                }
+            ]
+        },
+        "LAYER": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        1,
+                        9
+                    ],
+                    "end": [
+                        5,
+                        9
+                    ],
+                    "direction": "D",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.74,
+                    "substitutions": []
+                }
+            ]
+        },
+        "FRAME": {
+            "found": false,
+            "matches": []
+        },
+        "LABEL": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        6,
+                        2
+                    ],
+                    "end": [
+                        6,
+                        6
+                    ],
+                    "direction": "R",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.706,
+                    "substitutions": []
+                }
+            ]
+        },
+        "GRAPH": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        1,
+                        2
+                    ],
+                    "end": [
+                        5,
+                        6
+                    ],
+                    "direction": "DR",
+                    "status": "FOUND_WITH_DOUBT",
+                    "mismatches": 1,
+                    "confidence": 0.735,
+                    "substitutions": [
+                        {
+                            "read_as": "N",
+                            "corrected_to": "H",
+                            "candidate_rank": 3
+                        }
+                    ]
+                }
+            ]
+        },
+        "DEPTH": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        9,
+                        5
+                    ],
+                    "end": [
+                        9,
+                        9
+                    ],
+                    "direction": "R",
+                    "status": "FOUND_WITH_DOUBT",
+                    "mismatches": 1,
+                    "confidence": 0.724,
+                    "substitutions": [
+                        {
+                            "read_as": "W",
+                            "corrected_to": "H",
+                            "candidate_rank": 3
+                        }
+                    ]
+                }
+            ]
+        },
+        "COLOR": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        2,
+                        7
+                    ],
+                    "end": [
+                        6,
+                        7
+                    ],
+                    "direction": "D",
+                    "status": "FOUND_WITH_DOUBT",
+                    "mismatches": 1,
+                    "confidence": 0.771,
+                    "substitutions": [
+                        {
+                            "read_as": "O",
+                            "corrected_to": "R",
+                            "candidate_rank": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        "SCALE": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        1,
+                        1
+                    ],
+                    "end": [
+                        5,
+                        1
+                    ],
+                    "direction": "D",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.758,
+                    "substitutions": []
+                }
+            ]
+        }
+    }
+}

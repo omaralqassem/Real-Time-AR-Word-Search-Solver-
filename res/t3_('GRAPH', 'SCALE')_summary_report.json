@@ -1,0 +1,91 @@
+{
+    "lang": "en",
+    "rotation_deg": 0,
+    "found_count": 2,
+    "total_words": 9,
+    "mean_confidence": 0.624,
+    "min_confidence": 0.0,
+    "recognized_grid": [
+        "? M S G Y E W O E D",
+        "I I C V R Q O N C D",
+        "I I A M I A S H O F",
+        "I X L M O O P L L X",
+        "I F E W R G F H O Z",
+        "I V R T A A F T Q Y",
+        "I T F K W O V T T M",
+        "? ? W M W W M M C M",
+        "J J K M M Y M X X X",
+        "Z I ? ? Y L W L V I",
+        "? ? ? ? ? ? ? ? ? ?"
+    ],
+    "word_results": {
+        "SENSOR": {
+            "found": false,
+            "matches": []
+        },
+        "MODEL": {
+            "found": false,
+            "matches": []
+        },
+        "LAYER": {
+            "found": false,
+            "matches": []
+        },
+        "FRAME": {
+            "found": false,
+            "matches": []
+        },
+        "LABEL": {
+            "found": false,
+            "matches": []
+        },
+        "GRAPH": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        0,
+                        3
+                    ],
+                    "end": [
+                        4,
+                        7
+                    ],
+                    "direction": "DR",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.744,
+                    "substitutions": []
+                }
+            ]
+        },
+        "DEPTH": {
+            "found": false,
+            "matches": []
+        },
+        "COLOR": {
+            "found": false,
+            "matches": []
+        },
+        "SCALE": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        0,
+                        2
+                    ],
+                    "end": [
+                        4,
+                        2
+                    ],
+                    "direction": "D",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.756,
+                    "substitutions": []
+                }
+            ]
+        }
+    }
+}

@@ -1,3 +1,4 @@
+import os
 import string
 from typing import Dict, List, Optional, Tuple
 
@@ -424,6 +425,64 @@ def format_solution_report(solution: dict, words: List[str]):
     lines.append("=" * 68)
     return "\n".join(lines)
 
+def save_solution_report(
+    solution: dict,
+    words: List[str],
+    output_path: str = "./res/t3_solution_report.json",
+) -> dict:
+    rtl = solution.get("lang") == "ar"
+    recognized_grid = [
+        " ".join(reversed(row) if rtl else row)
+        for row in solution["letter_grid"]
+    ]
+
+    word_results = solution.get("word_results", {})
+    per_word = {}
+
+    for raw_w in words:
+        w = raw_w.strip().upper()
+        entry = word_results.get(
+            w,
+            {"found": w in solution["found"], "matches": solution["found"].get(w, [])},
+        )
+        if not entry["found"]:
+            per_word[w] = {"found": False, "matches": []}
+            continue
+
+        matches = []
+        for m in entry["matches"]:
+            matches.append({
+                "start": [int(m["start"][0]), int(m["start"][1])],
+                "end": [int(m["end"][0]), int(m["end"][1])],
+                "direction": m["dir_name"],
+                "status": "EXACT" if m["mismatches"] == 0 else "FOUND_WITH_DOUBT",
+                "mismatches": int(m["mismatches"]),
+                "confidence": round(float(m["confidence"]), 3),
+                "substitutions": [
+                    {
+                        "read_as": s["read_as"],
+                        "corrected_to": s["corrected_to"],
+                        "candidate_rank": int(s["candidate_rank"]),
+                    }
+                    for s in m.get("substitutions", [])
+                ],
+            })
+        per_word[w] = {"found": True, "matches": matches}
+
+    report = {
+        "lang": solution.get("lang", "en"),
+        "rotation_deg": int(solution["rotation_deg"]),
+        "found_count": len(solution["found"]),
+        "total_words": len(words),
+        "mean_confidence": round(float(solution["mean_confidence"]), 3),
+        "min_confidence": round(float(solution["min_confidence"]), 3),
+        "recognized_grid": recognized_grid,
+        "word_results": per_word,
+    }
+
+    save_json(report, output_path)
+
+    return report
 
 def evaluate_confusion_matrix(true_grid: List[List[str]], pred_grid: List[List[str]], print_report: bool = True, labels: Optional[List[str]] = None):
     labels = labels or list(string.ascii_uppercase)

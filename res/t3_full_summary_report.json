@@ -1,0 +1,192 @@
+{
+    "lang": "en",
+    "rotation_deg": 0,
+    "found_count": 8,
+    "total_words": 9,
+    "mean_confidence": 0.702,
+    "min_confidence": 0.517,
+    "recognized_grid": [
+        "B O T S W T T C S I",
+        "M S G Y E W S E D L",
+        "I C V R Q B N C O A",
+        "I A M I A S H O F Y",
+        "X L M O O P U L B E",
+        "E E M R D E H O Z R",
+        "W R L A B E L R Y W",
+        "U K A W B N L I M B",
+        "P B G M N E T F P O",
+        "P G I Y E O L F T Q"
+    ],
+    "word_results": {
+        "SENSOR": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        0,
+                        8
+                    ],
+                    "end": [
+                        5,
+                        3
+                    ],
+                    "direction": "DL",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.729,
+                    "substitutions": []
+                }
+            ]
+        },
+        "MODEL": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        3,
+                        2
+                    ],
+                    "end": [
+                        7,
+                        6
+                    ],
+                    "direction": "DR",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.69,
+                    "substitutions": []
+                }
+            ]
+        },
+        "LAYER": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        1,
+                        9
+                    ],
+                    "end": [
+                        5,
+                        9
+                    ],
+                    "direction": "D",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.69,
+                    "substitutions": []
+                }
+            ]
+        },
+        "FRAME": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        5,
+                        0
+                    ],
+                    "end": [
+                        9,
+                        4
+                    ],
+                    "direction": "DR",
+                    "status": "FOUND_WITH_DOUBT",
+                    "mismatches": 1,
+                    "confidence": 0.624,
+                    "substitutions": [
+                        {
+                            "read_as": "E",
+                            "corrected_to": "F",
+                            "candidate_rank": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        "LABEL": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        6,
+                        2
+                    ],
+                    "end": [
+                        6,
+                        6
+                    ],
+                    "direction": "R",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.657,
+                    "substitutions": []
+                }
+            ]
+        },
+        "GRAPH": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        1,
+                        2
+                    ],
+                    "end": [
+                        5,
+                        6
+                    ],
+                    "direction": "DR",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.714,
+                    "substitutions": []
+                }
+            ]
+        },
+        "DEPTH": {
+            "found": false,
+            "matches": []
+        },
+        "COLOR": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        2,
+                        7
+                    ],
+                    "end": [
+                        6,
+                        7
+                    ],
+                    "direction": "D",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.728,
+                    "substitutions": []
+                }
+            ]
+        },
+        "SCALE": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        1,
+                        1
+                    ],
+                    "end": [
+                        5,
+                        1
+                    ],
+                    "direction": "D",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.721,
+                    "substitutions": []
+                }
+            ]
+        }
+    }
+}
