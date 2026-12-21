@@ -81,11 +81,6 @@ def estimate_axis_count(profile, min_cells=8, max_cells=16):
 
 
 def estimate_axis_count_spectral(profile, min_cells=8, max_cells=16, grid_len=None, min_prominence=5.0):
-    """B1: cell count = dominant spatial frequency of the ink profile (one letter per cell).
-
-    Arabic letters have very different widths, so the 'ink at cell borders vs centers' test of
-    estimate_axis_count is nearly a tie between neighbouring counts; the FFT peak is not.
-    """
     n = len(profile)
     total = grid_len or n
     p = (profile - profile.mean()) * np.hanning(n)

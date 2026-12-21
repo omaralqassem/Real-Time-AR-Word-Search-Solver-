@@ -17,7 +17,6 @@ WIDE_LETTERS = {"M", "W"}
 
 
 def load_words_from_file(filepath: str, lang: str = "en"):
-    """Load target words from a text file (one per line, or comma/space separated). lang='ar' keeps Arabic letters (UTF-8)."""
     words: List[str] = []
     seen = set()
     with open(filepath, "r", encoding="utf-8-sig") as f:
@@ -34,7 +33,6 @@ def load_words_from_file(filepath: str, lang: str = "en"):
 
 
 def _center_and_resize_binary(binary_mask: np.ndarray, size: int = 24, pad: int = 3):
-    """Crop tightly to foreground ink and center inside a (size x size) canvas preserving aspect ratio."""
     ys, xs = np.nonzero(binary_mask)
     canvas = np.zeros((size, size), dtype=np.float32)
     if len(xs) == 0:
@@ -50,7 +48,6 @@ def _center_and_resize_binary(binary_mask: np.ndarray, size: int = 24, pad: int 
 
 
 def _zero_mean_unit_norm(mat: np.ndarray):
-    """Normalize each row to zero mean and unit L2 norm for exact vectorized NCC."""
     centered = mat - mat.mean(axis=1, keepdims=True)
     norms = np.linalg.norm(centered, axis=1, keepdims=True)
     out = np.zeros_like(centered, dtype=np.float32)
@@ -60,7 +57,6 @@ def _zero_mean_unit_norm(mat: np.ndarray):
 
 
 def generate_letter_templates(size: int = 24, fonts: Optional[List[int]] = None, thicknesses: Tuple[int, ...] = (1, 2, 3), lang: str = "en"):
-    """Precompute multi-font, multi-thickness A-Z templates for single-shot BLAS NCC matching (lang='ar': B1 Arabic bodies)."""
     if lang == "ar":
         from .arabic import generate_arabic_templates
         return generate_arabic_templates()
@@ -78,7 +74,6 @@ def generate_letter_templates(size: int = 24, fonts: Optional[List[int]] = None,
 
 
 def extract_secondary_features(clean_binary: np.ndarray):
-    """Compute secondary geometric features (holes, aspect_ratio) on the cleaned binary letter."""
     ys, xs = np.nonzero(clean_binary)
     if len(xs) == 0:
         return 0, 1.0
@@ -94,7 +89,6 @@ def extract_secondary_features(clean_binary: np.ndarray):
 
 
 def normalize_cell_patch(cell_gray: np.ndarray, size: int = 24, margin_ratio: float = 0.14):
-    """Strip grid borders, adaptive-threshold, filter connected components, and return (patch, holes, aspect_ratio)."""
     h, w = cell_gray.shape
     mh, mw = int(h * margin_ratio), int(w * margin_ratio)
     inner = cell_gray[mh:h - mh, mw:w - mw] if (h > 2 * mh + 4 and w > 2 * mw + 4) else cell_gray
@@ -114,7 +108,6 @@ def normalize_cell_patch(cell_gray: np.ndarray, size: int = 24, margin_ratio: fl
 
 
 def extract_cells_and_features(warped_grid: np.ndarray, rows: int, cols: int, size: int = 24, margin_ratio: float = 0.14, lang: str = "en"):
-    """Segment all cells ONCE and return (patches_arr, holes_grid, aspect_grid, raw_cells). lang='ar': holes_grid = dot count."""
     gray = warped_grid if warped_grid.ndim == 2 else cv.cvtColor(warped_grid, cv.COLOR_BGR2GRAY)
     if lang == "ar":
         from .arabic import extract_cells_and_features_ar
@@ -138,7 +131,6 @@ def extract_cells_and_features(warped_grid: np.ndarray, rows: int, cols: int, si
 
 
 def apply_secondary_feature_boost(letter_scores: np.ndarray, holes_flat: np.ndarray, aspect_flat: np.ndarray, hole_bonus: float = 0.06, aspect_bonus: float = 0.05):
-    """Re-rank (N_cells, 26) NCC scores using topological Holes count and Aspect Ratio."""
     boosted = letter_scores.copy()
     for j, ch in enumerate(ALPHABET):
         boosted[:, j] += np.where(holes_flat == EXPECTED_HOLES[ch], hole_bonus, -hole_bonus * 0.7)
@@ -152,7 +144,6 @@ def apply_secondary_feature_boost(letter_scores: np.ndarray, holes_flat: np.ndar
 
 
 def classify_patch_grid(patches_2d: np.ndarray, template_bank: dict, holes_2d: Optional[np.ndarray] = None, aspect_2d: Optional[np.ndarray] = None, use_secondary_features: bool = True, top_k: int = 3):
-    """Classify all cells in one BLAS matrix multiply; return (letter_grid, conf_grid, candidates_grid)."""
     rows, cols, size, _ = patches_2d.shape
     n_cells = rows * cols
     alphabet = ALPHABET
@@ -185,13 +176,11 @@ def classify_patch_grid(patches_2d: np.ndarray, template_bank: dict, holes_2d: O
 
 
 def _is_low_confidence_cell(cands: List[Tuple[str, float]], low_conf_thresh: float = 0.88, low_margin_thresh: float = 0.08):
-    """Eligible for tolerant substitution if top-1 confidence is low OR top1-top2 gap is tight."""
     top1, top2 = cands[0][1], (cands[1][1] if len(cands) > 1 else 0.0)
     return (top1 < low_conf_thresh) or ((top1 - top2) < low_margin_thresh)
 
 
 def search_words(letter_grid: List[List[str]], words: List[str], candidates_grid: List[List[List[Tuple[str, float]]]], max_substitutions: int = 2, low_conf_thresh: float = 0.88, low_margin_thresh: float = 0.08, min_candidate_score: float = 0.55):
-    """8-direction search handling repeated words, intersecting words, and palindromes (exact then tolerant)."""
     rows, cols = len(letter_grid), (len(letter_grid[0]) if letter_grid else 0)
     results: Dict[str, List[dict]] = {}
     for raw_word in words:
@@ -291,7 +280,6 @@ def _rotate_patch_grid(patches_2d: np.ndarray, rot_idx: int):
 
 
 def _rotate_feature_grids(holes_2d: np.ndarray, aspect_2d: np.ndarray, rot_idx: int):
-    """Rotate feature grids; invert aspect ratio (w/h -> h/w) for 90 and 270 deg rotations."""
     if rot_idx == 0:
         return holes_2d, aspect_2d
     rot_holes, rot_aspect = np.rot90(holes_2d, k=-rot_idx), np.rot90(aspect_2d, k=-rot_idx)
@@ -366,7 +354,6 @@ def solve_grid(warped_grid: np.ndarray, rows: int, cols: int, words: List[str], 
 
 
 def save_low_confidence_report(solution: dict, true_grid: Optional[List[List[str]]] = None, top_n: int = 5, output_path: str = "low_confidence_candidates_report.png", show: bool = False):
-    """Generate the 5-card Top-3 Candidates figure for the lowest-confidence cells."""
     cands_grid, raw_cells = solution["candidates_grid"], solution["raw_cells"]
     corrected_cells = solution.get("corrected_cells", set())
     cell_items = []
@@ -406,7 +393,6 @@ def save_low_confidence_report(solution: dict, true_grid: Optional[List[List[str
 
 
 def format_solution_report(solution: dict, words: List[str]):
-    """Format complete T3 evaluation printout (all words, all repeated occurrences, status)."""
     lines = [
         "=" * 68,
         f"T3 EVAL | Rot: {solution['rotation_deg']} deg | Found: {len(solution['found'])}/{len(words)} | Mean Conf: {solution['mean_confidence']:.3f} | Min Conf: {solution['min_confidence']:.3f}",
@@ -436,7 +422,6 @@ def format_solution_report(solution: dict, words: List[str]):
 
 
 def evaluate_confusion_matrix(true_grid: List[List[str]], pred_grid: List[List[str]], print_report: bool = True, labels: Optional[List[str]] = None):
-    """Compute accuracy, confusion matrix (26x26 by default, 28x28 with the Arabic labels), and top misread letter pairs."""
     labels = labels or list(string.ascii_uppercase)
     idx_map = {ch: i for i, ch in enumerate(labels)}
     cm = np.zeros((len(labels), len(labels)), dtype=int)
@@ -470,7 +455,6 @@ def evaluate_confusion_matrix(true_grid: List[List[str]], pred_grid: List[List[s
 
 
 def save_confusion_matrix_report(true_grid: List[List[str]], pred_grid: List[List[str]], output_path: str = "confusion_matrix_report.png", show: bool = False, labels: Optional[List[str]] = None):
-    """Evaluate Reader with Confusion Matrix, print detailed cell errors, and save heatmap PNG."""
     res = evaluate_confusion_matrix(true_grid, pred_grid, print_report=True, labels=labels)
     detailed_errors = [
         {"coord": (r, c), "true": true_grid[r][c].strip().upper(), "pred": pred_grid[r][c].strip().upper()}

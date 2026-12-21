@@ -16,7 +16,6 @@ WORD_COLORS = [
 
 
 class ARProjector:
-    """Caches warped-grid highlight layer and projects onto live frames via Inverse Homography."""
 
     def __init__(self, ema_alpha=0.55):
         self.ema_alpha = ema_alpha
@@ -42,7 +41,6 @@ class ARProjector:
         dst_sq = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
         H_inv = cv.getPerspectiveTransform(dst_sq, self.smooth_corners)
 
-        # Corner reprojection error (projected corners vs raw tracked corners)
         proj = cv.perspectiveTransform(dst_sq.reshape(-1, 1, 2), H_inv).reshape(4, 2)
         corner_err = float(np.mean(np.linalg.norm(proj - pts, axis=1)))
         return self.smooth_corners, H_inv, corner_err

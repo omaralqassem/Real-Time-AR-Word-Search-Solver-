@@ -33,7 +33,7 @@ def draw_status_bar(frame, words, found_dict, state, fps, med_fps, corner_err, d
     found_keys = list(found_dict.keys()) if found_dict else []
     color_map = {word: WORD_COLORS[idx % len(WORD_COLORS)] for idx, word in enumerate(found_keys)}
 
-    rtl = lang == "ar"  # Arabic: the word list starts at the right edge of the bar
+    rtl = lang == "ar" 
     x = w - 14 if rtl else 14
     for word in words:
         if word in color_map:
