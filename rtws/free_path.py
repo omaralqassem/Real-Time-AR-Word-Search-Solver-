@@ -34,58 +34,117 @@ def _build_trie(words: List[str]) -> TrieNode:
         node.word = w
     return root
 
+def _dfs_exact(r: int, c: int,node: TrieNode,path: List[Tuple[int, int]],letter_grid: List[List[str]],rows: int,cols: int,visited: List[List[bool]],raw_paths: Dict[str, List[List[Tuple[int, int]]]],seen_keys: Dict[str, set],max_paths_per_word: int,):
+    if node.word is not None:
+        w = node.word
+        if len(raw_paths[w]) < max_paths_per_word:
+            pt_tup = tuple(path)
+            key = min(pt_tup, pt_tup[::-1]) if w == w[::-1] else pt_tup
+            if key not in seen_keys[w]:
+                seen_keys[w].add(key)
+                raw_paths[w].append(list(path))
+    if not node.children:
+        return
+    for dr, dc, _ in DIRECTIONS:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < rows and 0 <= nc < cols and not visited[nr][nc]:
+            nxt = node.children.get(letter_grid[nr][nc])
+            if nxt is not None:
+                visited[nr][nc] = True
+                path.append((nr, nc))
+                _dfs_exact(
+                    nr,
+                    nc,
+                    nxt,
+                    path,
+                    letter_grid,
+                    rows,
+                    cols,
+                    visited,
+                    raw_paths,
+                    seen_keys,
+                    max_paths_per_word,
+                )
+                path.pop()
+                visited[nr][nc] = False
 
-def search_words_trie(
-    letter_grid: List[List[str]],
-    words: List[str],
-    candidates_grid: List[List[List[Tuple[str, float]]]],
-    max_paths_per_word: int = 50,
-    max_substitutions: int = 1,
-    low_conf_thresh: float = 0.88,
-    low_margin_thresh: float = 0.08,
-    min_candidate_score: float = 0.55,
-) -> Dict[str, List[dict]]:
+
+def _dfs_tol(r: int,c: int,idx: int,path: List[Tuple[int, int]],subs: List[dict],score_sum: float,w: str,rows: int,cols: int,visited: List[List[bool]],candidates_grid: List[List[List[Tuple[str, float]]]],tol_matches: List[dict],tol_seen: set,allowed: int,max_paths_per_word: int,low_conf_thresh: float,low_margin_thresh: float,min_candidate_score: float,):
+    if len(tol_matches) >= max_paths_per_word:
+        return
+    if idx == len(w) - 1:
+        pt_tup = tuple(path)
+        key = min(pt_tup, pt_tup[::-1]) if w == w[::-1] else pt_tup
+        if key not in tol_seen:
+            tol_seen.add(key)
+            tol_matches.append({
+                "word": w,
+                "start": path[0],
+                "end": path[-1],
+                "direction": (0, 0),
+                "dir_name": "FREE",
+                "coords": list(path),
+                "mismatches": len(subs),
+                "status": "FOUND_WITH_DOUBT",
+                "status_ar": "وُجدت مع شك",
+                "substitutions": list(subs),
+                "confidence": score_sum / len(w),
+            })
+        return
+
+    target_ch = w[idx + 1]
+    for dr, dc, _ in DIRECTIONS:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < rows and 0 <= nc < cols and not visited[nr][nc]:
+            cands = candidates_grid[nr][nc]
+            if cands[0][0] == target_ch:
+                visited[nr][nc] = True
+                path.append((nr, nc))
+                _dfs_tol( nr,nc,idx + 1,path,subs,score_sum + cands[0][1],w,rows,cols,visited,candidates_grid,tol_matches,tol_seen,allowed,max_paths_per_word,low_conf_thresh,low_margin_thresh,min_candidate_score,)
+                path.pop()
+                visited[nr][nc] = False
+            elif len(subs) < allowed and _is_low_confidence_cell(cands, low_conf_thresh, low_margin_thresh):
+                alt = next(
+                    (
+                        (rk + 1, ch, sc)
+                        for rk, (ch, sc) in enumerate(cands[1:], 1)
+                        if ch == target_ch and sc >= min_candidate_score
+                    ),
+                    None,
+                )
+                if alt is not None:
+                    rk, ch, sc = alt
+                    visited[nr][nc] = True
+                    path.append((nr, nc))
+                    subs.append({
+                        "coord": (nr, nc),
+                        "read_as": cands[0][0],
+                        "corrected_to": ch,
+                        "candidate_rank": rk,
+                        "score": sc,
+                    })
+                    _dfs_tol(nr,nc,idx + 1,path,subs,score_sum + sc,w,rows,cols,visited,candidates_grid,tol_matches,tol_seen,allowed,max_paths_per_word,low_conf_thresh,low_margin_thresh,min_candidate_score,)
+                    subs.pop()
+                    path.pop()
+                    visited[nr][nc] = False
+
+def search_words_trie( letter_grid: List[List[str]], words: List[str],candidates_grid: List[List[List[Tuple[str, float]]]],max_paths_per_word: int = 50,max_substitutions: int = 1,low_conf_thresh: float = 0.88,low_margin_thresh: float = 0.08,min_candidate_score: float = 0.55,) -> Dict[str, List[dict]]:
     rows = len(letter_grid)
     cols = len(letter_grid[0]) if rows else 0
     clean_words = [w.strip().upper() for w in words if w.strip()]
     if not rows or not cols or not clean_words:
         return {}
-
     root = _build_trie(clean_words)
     visited = [[False] * cols for _ in range(rows)]
     raw_paths: Dict[str, List[List[Tuple[int, int]]]] = {w: [] for w in clean_words}
     seen_keys: Dict[str, set] = {w: set() for w in clean_words}
-
-    def dfs(r: int, c: int, node: TrieNode, path: List[Tuple[int, int]]):
-        if node.word is not None:
-            w = node.word
-            if len(raw_paths[w]) < max_paths_per_word:
-                pt_tup = tuple(path)
-                key = min(pt_tup, pt_tup[::-1]) if w == w[::-1] else pt_tup
-                if key not in seen_keys[w]:
-                    seen_keys[w].add(key)
-                    raw_paths[w].append(list(path))
-        if not node.children:
-            return
-        for dr, dc, _ in DIRECTIONS:
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < rows and 0 <= nc < cols and not visited[nr][nc]:
-                nxt = node.children.get(letter_grid[nr][nc])
-                if nxt is not None:
-                    visited[nr][nc] = True
-                    path.append((nr, nc))
-                    dfs(nr, nc, nxt, path)
-                    path.pop()
-                    visited[nr][nc] = False
-
     for r in range(rows):
         for c in range(cols):
             nxt = root.children.get(letter_grid[r][c])
             if nxt is not None:
                 visited[r][c] = True
-                dfs(r, c, nxt, [(r, c)])
+                _dfs_exact(r,c,nxt,[(r, c)],letter_grid,rows,cols,visited,raw_paths,seen_keys,max_paths_per_word,)
                 visited[r][c] = False
-
     results: Dict[str, List[dict]] = {}
     missing_words: List[str] = []
     for w in clean_words:
@@ -119,61 +178,26 @@ def search_words_trie(
             allowed = min(max_substitutions, max(1, len(w) // 4))
             tol_matches, tol_seen = [], set()
 
-            def dfs_tol(r: int, c: int, idx: int, path: List[Tuple[int, int]], subs: List[dict], score_sum: float):
-                if len(tol_matches) >= max_paths_per_word:
-                    return
-                if idx == len(w) - 1:
-                    pt_tup = tuple(path)
-                    key = min(pt_tup, pt_tup[::-1]) if w == w[::-1] else pt_tup
-                    if key not in tol_seen:
-                        tol_seen.add(key)
-                        tol_matches.append({
-                            "word": w, "start": path[0], "end": path[-1],
-                            "direction": (0, 0), "dir_name": "FREE", "coords": list(path),
-                            "mismatches": len(subs), "status": "FOUND_WITH_DOUBT",
-                            "status_ar": "وُجدت مع شك", "substitutions": list(subs),
-                            "confidence": score_sum / len(w),
-                        })
-                    return
-
-                target_ch = w[idx + 1]
-                for dr, dc, _ in DIRECTIONS:
-                    nr, nc = r + dr, c + dc
-                    if 0 <= nr < rows and 0 <= nc < cols and not visited[nr][nc]:
-                        cands = candidates_grid[nr][nc]
-                        if cands[0][0] == target_ch:
-                            visited[nr][nc] = True
-                            path.append((nr, nc))
-                            dfs_tol(nr, nc, idx + 1, path, subs, score_sum + cands[0][1])
-                            path.pop()
-                            visited[nr][nc] = False
-                        elif len(subs) < allowed and _is_low_confidence_cell(cands, low_conf_thresh, low_margin_thresh):
-                            alt = next(((rk + 1, ch, sc) for rk, (ch, sc) in enumerate(cands[1:], 1)
-                                        if ch == target_ch and sc >= min_candidate_score), None)
-                            if alt is not None:
-                                rk, ch, sc = alt
-                                visited[nr][nc] = True
-                                path.append((nr, nc))
-                                subs.append({"coord": (nr, nc), "read_as": cands[0][0], "corrected_to": ch, "candidate_rank": rk, "score": sc})
-                                dfs_tol(nr, nc, idx + 1, path, subs, score_sum + sc)
-                                subs.pop()
-                                path.pop()
-                                visited[nr][nc] = False
-
             for r in range(rows):
                 for c in range(cols):
                     cands = candidates_grid[r][c]
                     if cands[0][0] == w[0]:
                         visited[r][c] = True
-                        dfs_tol(r, c, 0, [(r, c)], [], cands[0][1])
+                        _dfs_tol(r,c,0,[(r, c)],[],cands[0][1],w,rows,cols,visited,candidates_grid,tol_matches,tol_seen,allowed,max_paths_per_word,low_conf_thresh,low_margin_thresh,min_candidate_score,)
                         visited[r][c] = False
                     elif _is_low_confidence_cell(cands, low_conf_thresh, low_margin_thresh):
-                        alt = next(((rk + 1, ch, sc) for rk, (ch, sc) in enumerate(cands[1:], 1)
-                                    if ch == w[0] and sc >= min_candidate_score), None)
+                        alt = next(
+                            (
+                                (rk + 1, ch, sc)
+                                for rk, (ch, sc) in enumerate(cands[1:], 1)
+                                if ch == w[0] and sc >= min_candidate_score
+                            ),
+                            None,
+                        )
                         if alt is not None:
                             rk, ch, sc = alt
                             visited[r][c] = True
-                            dfs_tol(r, c, 0, [(r, c)], [{"coord": (r, c), "read_as": cands[0][0], "corrected_to": ch, "candidate_rank": rk, "score": sc}], sc)
+                            _dfs_tol(r,c,0,[(r, c)],[{"coord": (r, c), "read_as": cands[0][0], "corrected_to": ch, "candidate_rank": rk, "score": sc}],sc,w,rows,cols,visited, candidates_grid,tol_matches,tol_seen,allowed,max_paths_per_word,low_conf_thresh,low_margin_thresh,min_candidate_score,)
                             visited[r][c] = False
 
             if tol_matches:
@@ -182,12 +206,11 @@ def search_words_trie(
                 results[w] = [m for m in tol_matches if m["mismatches"] == min_s]
 
     return results
-
-
+#getting the center of the cell depends on the x,y 
 def _cell_center(r: int, c: int, cell_size: int) -> Tuple[int, int]:
     return (int((c + 0.5) * cell_size), int((r + 0.5) * cell_size))
 
-
+# draw a filled circular badge with a white border and centered label
 def _draw_badge(canvas, alpha, pt: Tuple[int, int], text: str, fill_color, cell_size: int):
     rad = max(7, int(cell_size * 0.22))
     cv.circle(canvas, pt, rad, fill_color, -1, cv.LINE_AA)
@@ -200,24 +223,17 @@ def _draw_badge(canvas, alpha, pt: Tuple[int, int], text: str, fill_color, cell_
     cv.putText(alpha, text, (tx, ty), cv.FONT_HERSHEY_SIMPLEX, scale, 255, 1, cv.LINE_AA)
 
 
-def build_freepath_overlay(
-    rows: int,
-    cols: int,
-    cell_size: int,
-    found_dict: Dict[str, List[dict]],
-    occ_mask: Optional[np.ndarray],
-    alt_idx: int = 0,
-):
+def build_freepath_overlay(rows: int,cols: int,cell_size: int,found_dict: Dict[str, List[dict]],occ_mask: Optional[np.ndarray],alt_idx: int = 0,):
     h, w = rows * cell_size, cols * cell_size
     canvas = np.zeros((h, w, 3), dtype=np.uint8)
     alpha = np.zeros((h, w), dtype=np.uint8)
     thick = max(8, int(cell_size * 0.38))
-
+    #pick one candidate path per word 
     for idx, (word, matches) in enumerate(found_dict.items()):
         color = WORD_COLORS[idx % len(WORD_COLORS)]
         chosen_idx = alt_idx % len(matches)
         m = matches[chosen_idx]
-
+        #split the path into visible segments to avoid drawing over occluded cells
         segs, cur = [], []
         for step_i, (r, c) in enumerate(m["coords"], start=1):
             if occ_mask is not None and occ_mask[r, c]:
@@ -228,7 +244,7 @@ def build_freepath_overlay(
                 cur.append((step_i, r, c))
         if cur:
             segs.append(cur)
-
+        #draw polyline path, rounded joint circles, and a direction arrow before the final letter
         for seg in segs:
             pts = [_cell_center(r, c, cell_size) for _, r, c in seg]
             if len(pts) >= 2:
@@ -245,7 +261,7 @@ def build_freepath_overlay(
                          int(p_prev[1] + 0.65 * (p_last[1] - p_prev[1])))
                 cv.arrowedLine(canvas, p_prev, p_end, (255, 255, 255), max(2, thick // 5), cv.LINE_AA, tipLength=0.45)
                 cv.arrowedLine(alpha, p_prev, p_end, 255, max(2, thick // 5), cv.LINE_AA, tipLength=0.45)
-
+        #draw start ("1") and end badges, plus the word label with match index and doubt "(?)" flag
         if segs:
             if segs[0][0][0] == 1:
                 _draw_badge(canvas, alpha, _cell_center(segs[0][0][1], segs[0][0][2], cell_size), "1", (140, 45, 15), cell_size)

@@ -3,12 +3,12 @@ import cv2 as cv
 import numpy as np
 
 from .video import save_json
-
+#downscale the frame for faster contour detection
 def downscale_for_detection(frame, scale=0.5):
     h, w = frame.shape[:2]
     return cv.resize(frame, (int(w * scale), int(h * scale)), interpolation=cv.INTER_AREA)
 
-
+#removing the noise using median blur and applying adaptive and finding contours using retr tree to find also the inner contours
 def preprocess_and_find_contours(image):
     blurred = cv.medianBlur(image, 3)
     gray = cv.cvtColor(blurred, cv.COLOR_BGR2GRAY)
@@ -19,7 +19,7 @@ def preprocess_and_find_contours(image):
     return binary, edges, contours
 
 
-#consistent 4-corner ordering [TL, TR, BR, BL] + cv.cornerSubPix
+#consistent 4-corner ordering [TL, TR, BR, BL] 
 def order_corners(corners):
     pts = np.array(corners, dtype=np.float32).reshape(4, 2)
     center = pts.mean(axis=0)
@@ -28,7 +28,7 @@ def order_corners(corners):
     tl_idx = np.argmin(clockwise[:, 0] + clockwise[:, 1])
     return np.roll(clockwise, -tl_idx, axis=0)
 
-
+# refine corner positions to sub-pixel accuracy; revert any corner that shifts > 15px as a safety fallback
 def refine_corners_subpix(frame, corners):
     gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
     pts = corners.reshape(-1, 1, 2).astype(np.float32).copy()
@@ -38,7 +38,7 @@ def refine_corners_subpix(frame, corners):
     refined[bad] = corners[bad]
     return refined
 
-
+# flatten the tilted grid into a top-down view
 def warp_grid(image, corners, w, h):
     src = np.float32(corners)
     dst = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
@@ -110,7 +110,7 @@ def estimate_grid_dimensions(warped, min_cells=8, max_cells=16, lang="en"):
     cols = estimate_axis_count(ink.mean(axis=0), min_cells, max_cells)
     return rows, cols
 
-
+# score a candidate quad by checking ink density, 4x4 block uniformity
 def score_grid_candidate(binary, quad, size=200):
     warped, _, _ = warp_grid(binary, quad, size, size)
     m = max(4, int(size * 0.05))
@@ -141,7 +141,7 @@ def score_grid_candidate(binary, quad, size=200):
 
     return 0.4 * (filled / 16.0) + 0.3 * uniformity + 0.3 * min(mods)
 
-
+# filter contours to valid convex quads and pick the highest-scoring puzzle grid
 def select_grid_frame(binary, contours, min_score=0.55):
     frame_area = binary.shape[0] * binary.shape[1]
     all_quads = []
@@ -166,7 +166,7 @@ def select_grid_frame(binary, contours, min_score=0.55):
 
     return best_quad, best_score, all_quads
 
-
+# Map each (row, col) cell to its warped center, projected camera-frame center and valid neighbors
 def build_cell_map(rows, cols, cell_size, H_inv):
     cell_map = {}
     for r in range(rows):
@@ -188,9 +188,8 @@ def build_cell_map(rows, cols, cell_size, H_inv):
                 "neighbors": neighbors,
             }
     return cell_map
-
+# tighten outer box inward to remove blank padding around borderless grids, then re-warp and rebuild cell_map
 def tighten_corners_to_letters(full_frame, corners, warped, H_inv, rows, cols, cell_size):
-    """Snap outer-box corners slightly inward to remove border padding without collapsing."""
     if warped is None or H_inv is None or not rows or not cols:
         return corners, warped, None, H_inv, None
 
@@ -203,7 +202,7 @@ def tighten_corners_to_letters(full_frame, corners, warped, H_inv, rows, cols, c
         inner, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 15, 8
     )
 
-    # Skip boards that already have inner grid lines
+    # skip boards that already have inner grid lines
     if (
         np.sum((bw > 0).mean(axis=1) > 0.65) >= (rows - 1)
         or np.sum((bw > 0).mean(axis=0) > 0.65) >= (cols - 1)
@@ -225,7 +224,7 @@ def tighten_corners_to_letters(full_frame, corners, warped, H_inv, rows, cols, c
     cy0 = max(0.0, y0 - 0.25 * pitch_y)
     cy1 = min(float(H), y1 + 0.25 * pitch_y)
 
-    # Safety clamp: never shrink more than 12% on any side
+    # safety clamp: never shrink more than 12% on any side
     cx0 = min(cx0, 0.12 * W)
     cx1 = max(cx1, 0.88 * W)
     cy0 = min(cy0, 0.12 * H)
