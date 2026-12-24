@@ -85,6 +85,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
     fps_hist, err_hist = [], []
 
     try:
+        search_frames = 0
         while True:
             if not paused or frame is None:
                 t0 = time.perf_counter()
@@ -92,7 +93,8 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 t_cap = (time.perf_counter() - t0) * 1000.0
                 if not ret or frame is None:
                     break
-
+                if mirror:
+                    frame = cv.flip(frame, 1)
 
                 now = time.perf_counter()
                 if now > prev_t:
@@ -104,7 +106,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 t0 = time.perf_counter()
                 res = tracker.update(frame, templates, worker.use_secondary_features)
                 t_trk = (time.perf_counter() - t0) * 1000.0
-                search_frames = 0
+                
 
                 if res["solve_warp"] is not None and not worker.is_locked():
                     last_warp = res["solve_warp"]
@@ -146,8 +148,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                     for (r, c), cell in res["cell_map"].items():
                         pt = tuple(np.int32(np.round(cell["image_center"])))
                         cv.circle(vis, pt, 3, (0, 140, 255) if (occ is not None and occ[r, c]) else (0, 0, 255), -1)
-            if mirror:
-                frame = cv.flip(frame, 1)
+            
             vis = draw_status_bar(vis, words, sol["found"] if sol else None, st, fps, med_fps, corner_err, debug, paused, lang)
             cv.imshow("AR Word Search Solver", vis)
 
