@@ -85,9 +85,9 @@ def detect_occlusions(warped_bgr, rows, cols, bg_chroma=None):
 
     return mask, float(np.mean(mask)), bg_chroma
 
-
+#going back
 class GridTracker:
-    def __init__(self, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, blur_thresh=10.0, lang="en"):
+    def __init__(self, scale=0.5, min_score=0.55, warp_size=600, cell_size=48, blur_thresh=25.0, lang="en"):
         self.lang = lang
         self.scale = scale
         self.min_score = min_score
@@ -95,7 +95,7 @@ class GridTracker:
         self.cell_size = cell_size
         self.blur_thresh = blur_thresh
 
-        self.orb = cv.ORB_create(1200)
+        self.orb = cv.ORB_create(500)
         self.bf = cv.BFMatcher(cv.NORM_HAMMING)
         self.total_frames = 0
         self.full_detect_frames = 0
@@ -125,15 +125,11 @@ class GridTracker:
         return mask
 
     def _seed_points(self, gray, corners, occ_mask=None):
-        pts = cv.goodFeaturesToTrack(
-            gray, 160, 0.01, 6, mask=self._quad_mask(gray.shape, corners, occ_mask), blockSize=7
+        self.track_pts = cv.goodFeaturesToTrack(
+            gray, 120, 0.015, 8, mask=self._quad_mask(gray.shape, corners, occ_mask), blockSize=7
         )
-        if pts is not None and len(pts) >= 12:
-            self.track_pts = pts
-            self.prev_gray = gray.copy()
-        elif self.track_pts is None:
-            self.track_pts = pts
-            self.prev_gray = gray.copy()
+        self.prev_gray = gray.copy()
+
     def _save_orb_ref(self, gray, corners):
         kp, des = self.orb.detectAndCompute(gray, self._quad_mask(gray.shape, corners))
         if des is not None and len(kp) >= 12:
@@ -149,12 +145,12 @@ class GridTracker:
         return (0.02 * w * h <= area <= 0.95 * w * h) and cv.isContourConvex(np.int32(pts))
 
     def _track_pose(self, gray):
-        if self.prev_gray is not None and self.track_pts is not None and len(self.track_pts) >= 12:
+        if self.prev_gray is not None and self.track_pts is not None and len(self.track_pts) >= 14:
             p1, st1, _ = cv.calcOpticalFlowPyrLK(self.prev_gray, gray, self.track_pts, None, winSize=(21, 21), maxLevel=3)
             p0, st2, _ = cv.calcOpticalFlowPyrLK(gray, self.prev_gray, p1, None, winSize=(21, 21), maxLevel=3) if p1 is not None else (None, None, None)
             if p1 is not None and p0 is not None:
                 fb = np.linalg.norm(self.track_pts - p0, axis=2).ravel()
-                good = (st1.ravel() == 1) & (st2.ravel() == 1) & (fb < 3.0)
+                good = (st1.ravel() == 1) & (st2.ravel() == 1) & (fb < 2.5)
                 src, dst = self.track_pts[good].reshape(-1, 2), p1[good].reshape(-1, 2)
                 if len(src) >= 10:
                     H_step, inl = cv.findHomography(src, dst, cv.RANSAC, 3.5)
@@ -163,7 +159,7 @@ class GridTracker:
                         proj = cv.perspectiveTransform(src[inl].reshape(-1, 1, 2), H_step).reshape(-1, 2)
                         err = float(np.mean(np.linalg.norm(proj - dst[inl], axis=1)))
                         quad = cv.perspectiveTransform(self.corners.reshape(-1, 1, 2), H_step).reshape(4, 2)
-                        if err <= 6.5 and self._valid_quad(quad, gray.shape):
+                        if err <= 6.0 and self._valid_quad(quad, gray.shape):
                             self.track_pts = dst[inl].reshape(-1, 1, 2).astype(np.float32)
                             self.prev_gray = gray.copy()
                             return True, quad, err, int(inl.sum())
@@ -171,12 +167,12 @@ class GridTracker:
         if self.ref_des is not None:
             kp2, des2 = self.orb.detectAndCompute(gray, None)
             if des2 is not None and len(kp2) >= 12:
-                good = [m[0] for m in self.bf.knnMatch(self.ref_des, des2, k=2) if len(m) == 2 and m[0].distance < 0.78 * m[1].distance]
-                if len(good) >= 10:
+                good = [m[0] for m in self.bf.knnMatch(self.ref_des, des2, k=2) if len(m) == 2 and m[0].distance < 0.75 * m[1].distance]
+                if len(good) >= 14:
                     src = np.float32([self.ref_kp[m.queryIdx].pt for m in good])
                     dst = np.float32([kp2[m.trainIdx].pt for m in good])
-                    H_orb, inl = cv.findHomography(src, dst, cv.RANSAC, 4.5)
-                    if H_orb is not None and inl is not None and inl.sum() >= 10:
+                    H_orb, inl = cv.findHomography(src, dst, cv.RANSAC, 4.0)
+                    if H_orb is not None and inl is not None and inl.sum() >= 14:
                         inl = inl.ravel().astype(bool)
                         proj = cv.perspectiveTransform(src[inl].reshape(-1, 1, 2), H_orb).reshape(-1, 2)
                         err = float(np.mean(np.linalg.norm(proj - dst[inl], axis=1)))
@@ -233,28 +229,26 @@ class GridTracker:
                 self._save_orb_ref(gray_trk, self.corners)
 
         elif self.state == "LOCK":
-            if self.track_pts is None or len(self.track_pts) < 25:
-                self._seed_points(gray_trk, self.corners)
             ok, quad, reproj_err, inliers = self._track_pose(gray_trk)
             if ok:
                 jitter = float(np.max(np.linalg.norm(quad - self.corners, axis=1)))
                 self.corners = quad
                 warped, self.H, self.H_inv = warp_grid(frame, quad, self.cols * self.cell_size, self.rows * self.cell_size)
                 self.cell_map = build_cell_map(self.rows, self.cols, self.cell_size, self.H_inv)
-                if not is_blurry and jitter <= 22.0:
+                if not is_blurry and jitter <= 18.0:
                     self.lock_hits += 1
                     self.lock_fails = 0
                 else:
                     self.lock_fails = getattr(self, "lock_fails", 0) + 1
 
-                if self.lock_fails >= 12:
+                if self.lock_fails >= 5:
                     self.reset()
                 elif self.lock_hits >= 2:
                     self._save_orb_ref(gray_trk, self.corners)
                     self.state = "READ"
             else:
                 self.lock_fails = getattr(self, "lock_fails", 0) + 1
-                if self.lock_fails >= 8:
+                if self.lock_fails >= 4:
                     self.reset()
 
         elif self.state in ("READ", "TRACK"):
@@ -268,7 +262,7 @@ class GridTracker:
                 self.cell_map = build_cell_map(self.rows, self.cols, self.cell_size, self.H_inv)
                 occ_mask, occ_ratio, self.bg_chroma = detect_occlusions(warped, self.rows, self.cols, self.bg_chroma)
 
-                if self.track_pts is None or len(self.track_pts) < 50:
+                if self.track_pts is None or len(self.track_pts) < 35:
                     self._seed_points(gray_trk, self.corners, occ_mask)
 
                 if self.state == "READ":
@@ -284,7 +278,7 @@ class GridTracker:
                             self.track_ticks = 0
                 else:
                     self.track_ticks += 1
-                    if not is_blurry and reproj_err <= 2.0 and occ_ratio <= 0.15 and (self.track_ticks % 12 == 0):
+                    if not is_blurry and reproj_err <= 2.0 and occ_ratio <= 0.35 and (self.track_ticks % 12 == 0):
                         warped_norm = normalize_lighting(cv.cvtColor(warped, cv.COLOR_BGR2GRAY))
                         prev_voted = [list(r) for r in self.last_grid_sig] if self.last_grid_sig else None
                         inst, voted, clean_warp = self._vote_letters(warped_norm, templates, use_secondary_features, occ_mask)
@@ -308,12 +302,11 @@ class GridTracker:
                 self.corners = quad
                 warped, self.H, self.H_inv = warp_grid(frame, quad, self.cols * self.cell_size, self.rows * self.cell_size)
                 self.cell_map = build_cell_map(self.rows, self.cols, self.cell_size, self.H_inv)
-                self._seed_points(gray_trk, self.corners) 
                 self.lost_hits = 0
                 self.state = "TRACK"
             else:
                 self.lost_hits += 1
-                if self.lost_hits >= 15:
+                if self.lost_hits >= 6:
                     self.reset()
 
         found = self.state in ("LOCK", "READ", "TRACK") and self.corners is not None
