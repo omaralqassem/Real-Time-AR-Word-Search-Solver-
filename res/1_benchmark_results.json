@@ -1,0 +1,38 @@
+{
+    "grid_size": "12x12",
+    "trials": 6,
+    "ar_accuracy_cell32": 0.823,
+    "en_accuracy_cell32": 1.0,
+    "ar_accuracy_without_dots_cell32": 0.642,
+    "ar_dots_read_cell32": 0.683,
+    "ar_accuracy_blur1_cell40": 0.752,
+    "en_accuracy_blur1_cell40": 0.968,
+    "smallest_cell_px_for_95pct": {
+        "ar": null,
+        "en": 20
+    },
+    "ar_accuracy_by_cell_px": {
+        "48": 0.821,
+        "40": 0.821,
+        "32": 0.823,
+        "28": 0.821,
+        "24": 0.817,
+        "20": 0.686
+    },
+    "en_accuracy_by_cell_px": {
+        "48": 1.0,
+        "40": 0.956,
+        "32": 1.0,
+        "28": 0.968,
+        "24": 1.0,
+        "20": 1.0
+    },
+    "ar_top_confused_pairs": [
+        "ت->ف:66",
+        "ش->س:65",
+        "د->ر:65",
+        "ث->ف:57",
+        "ق->ن:56"
+    ],
+    "en_top_confused_pairs": []
+}

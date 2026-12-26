@@ -3,53 +3,53 @@
     "state": "READ",
     "corners": [
         [
-            385.07012939453125,
-            97.66866302490234
+            355.06829833984375,
+            143.84683227539062
         ],
         [
-            735.8668823242188,
-            85.94573974609375
+            766.7416381835938,
+            153.5830841064453
         ],
         [
-            760.2083740234375,
-            413.8132629394531
+            772.9844970703125,
+            531.7252197265625
         ],
         [
-            341.8504333496094,
-            415.82342529296875
+            359.7320861816406,
+            547.669921875
         ]
     ],
     "H": [
         [
-            1.579617191171224,
-            0.21458291047748368,
-            -629.2214221724574
+            1.0375267602468687,
+            -0.011982486426855439,
+            -366.66921852762084
         ],
         [
-            0.06714630289104587,
-            2.009285949008284,
-            -222.10030781698066
+            -0.026838718194133127,
+            1.1348088512730208,
+            -153.70908049488548
         ],
         [
-            0.00012305289875922206,
-            0.0006822322755029608,
+            -0.00014662533364629513,
+            1.3142225944555441e-05,
             1.0
         ]
     ],
     "H_inv": [
         [
-            0.6839100822349345,
-            -0.20378515996312177,
-            385.07012939453125
+            0.9658100823612349,
+            0.006085974938511163,
+            355.06829833984375
         ],
         [
-            -0.029902378410067983,
-            0.5244652028979803,
-            97.66866302490234
+            0.04194843106475366,
+            0.8357712720955913,
+            143.84683227539062
         ],
         [
-            -6.375675926266854e-05,
-            -0.0003327306881152525,
+            0.00014106092797890082,
+            -1.0091536920644713e-05,
             1.0
         ]
     ],
@@ -62,11 +62,132 @@
     "cols": 10,
     "cell_size": 48,
     "is_blurry": false,
-    "reproj_err": 0.09309189766645432,
-    "n_inliers": 120,
-    "tilt_deg": 32.36404037475586,
-    "occluded_mask": null,
+    "reproj_err": 0.05667269974946976,
+    "n_inliers": 117,
+    "tilt_deg": 18.642494201660156,
+    "occluded_mask": [
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ],
+        [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+        ]
+    ],
     "occluded_ratio": 0.0,
-    "full_detect_pct": 14.852941176470589,
+    "full_detect_pct": 56.88073394495413,
     "solve_warp_shape": null
 }

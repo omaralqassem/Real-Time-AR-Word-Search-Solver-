@@ -125,7 +125,7 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 sig = tuple(sorted(sol["found"].keys()))
                 if sig and sig != last_printed:
                     print(format_solution_report(sol, words))
-                    save_solution_report(sol, words, f"./res/t3_{sig}_summary_report.json")
+
                     last_printed = sig
 
             vis = frame.copy()
@@ -191,8 +191,8 @@ def run_pipeline(source=0, words_file="words.txt", mirror=False, width=1280, hei
                 pred_grid = sol["letter_grid"]
                 if len(pred_grid) == len(TRUE_GRID) and len(pred_grid[0]) == len(TRUE_GRID[0]):
                     cm_cnt += 1
-                    png_path = os.path.join(snapshot_dir, f"./snapshots/confusion_matrix_{cm_cnt:02d}.png")
-                    json_path = os.path.join(snapshot_dir, f"./res/confusion_matrix_{cm_cnt:02d}.json")
+                    png_path = os.path.join(snapshot_dir, f"confusion_matrix_{cm_cnt:02d}.png")
+                    json_path = os.path.join(snapshot_dir, f"confusion_matrix_{cm_cnt:02d}.json")
                     cm_res = save_confusion_matrix_report(TRUE_GRID, pred_grid, output_path=png_path, show=False)
                     save_json({
                         "accuracy": float(cm_res["accuracy"]),

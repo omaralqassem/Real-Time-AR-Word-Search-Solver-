@@ -1,192 +1,134 @@
 {
-    "lang": "en",
+    "lang": "ar",
     "rotation_deg": 0,
-    "found_count": 8,
+    "found_count": 9,
     "total_words": 9,
-    "mean_confidence": 0.702,
-    "min_confidence": 0.517,
+    "mean_confidence": 0.792,
+    "min_confidence": 0.618,
     "recognized_grid": [
-        "B O T S W T T C S I",
-        "M S G Y E W S E D L",
-        "I C V R Q B N C O A",
-        "I A M I A S H O F Y",
-        "X L M O O P U L B E",
-        "E E M R D E H O Z R",
-        "W R L A B E L R Y W",
-        "U K A W B N L I M B",
-        "P B G M N E T F P O",
-        "P G I Y E O L F T Q"
+        "\u0627 \u0635 \u0644 \u0628 \u0642 \u0644 \u0627 \u062c \u0630 \u0642",
+        "\u0643 \u0642 \u062c \u0630 \u062c \u062c \u0628 \u0638 \u0632 \u0628",
+        "\u0632 \u0627 \u0642 \u0645 \u0638 \u064a \u0642 \u0641 \u0627 \u0627",
+        "\u0638 \u062c \u0632 \u064a \u0628 \u0627 \u0627 \u0644 \u0639 \u0648",
+        "\u0628 \u0634 \u0643 \u064a \u062c \u064a \u0646 \u0648 \u0643 \u062c",
+        "\u0644 \u0648 \u0646 \u0627 \u063a \u062c \u0638 \u0635 \u0638 \u0634",
+        "\u0638 \u0628 \u0628 \u0635 \u0639 \u0638 \u0642 \u0645 \u062c \u0627",
+        "\u0634 \u0643 \u0635 \u0638 \u062c \u062c \u0628 \u0639 \u0635 \u0634",
+        "\u0635 \u0643 \u0638 \u0628 \u0631 \u064a \u0635 \u0642 \u0645 \u0638",
+        "\u0646 \u0645 \u0648 \u062f \u062c \u0638 \u0627 \u0635 \u0646 \u0642"
     ],
     "word_results": {
-        "SENSOR": {
-            "found": true,
-            "matches": [
-                {
-                    "start": [
-                        0,
-                        8
-                    ],
-                    "end": [
-                        5,
-                        3
-                    ],
-                    "direction": "DL",
-                    "status": "EXACT",
-                    "mismatches": 0,
-                    "confidence": 0.729,
-                    "substitutions": []
-                }
-            ]
+        "\u062d\u0633\u0627\u0633": {
+            "found": false,
+            "matches": []
         },
-        "MODEL": {
+        "\u0646\u0645\u0648\u0630\u062c": {
             "found": true,
             "matches": [
                 {
                     "start": [
-                        3,
-                        2
-                    ],
-                    "end": [
-                        7,
-                        6
-                    ],
-                    "direction": "DR",
-                    "status": "EXACT",
-                    "mismatches": 0,
-                    "confidence": 0.69,
-                    "substitutions": []
-                }
-            ]
-        },
-        "LAYER": {
-            "found": true,
-            "matches": [
-                {
-                    "start": [
-                        1,
+                        9,
                         9
-                    ],
-                    "end": [
-                        5,
-                        9
-                    ],
-                    "direction": "D",
-                    "status": "EXACT",
-                    "mismatches": 0,
-                    "confidence": 0.69,
-                    "substitutions": []
-                }
-            ]
-        },
-        "FRAME": {
-            "found": true,
-            "matches": [
-                {
-                    "start": [
-                        5,
-                        0
                     ],
                     "end": [
                         9,
-                        4
+                        5
                     ],
-                    "direction": "DR",
+                    "direction": "L",
                     "status": "FOUND_WITH_DOUBT",
                     "mismatches": 1,
-                    "confidence": 0.624,
+                    "confidence": 0.797,
                     "substitutions": [
                         {
-                            "read_as": "E",
-                            "corrected_to": "F",
+                            "read_as": "\u062f",
+                            "corrected_to": "\u0630",
                             "candidate_rank": 2
                         }
                     ]
                 }
             ]
         },
-        "LABEL": {
-            "found": true,
-            "matches": [
-                {
-                    "start": [
-                        6,
-                        2
-                    ],
-                    "end": [
-                        6,
-                        6
-                    ],
-                    "direction": "R",
-                    "status": "EXACT",
-                    "mismatches": 0,
-                    "confidence": 0.657,
-                    "substitutions": []
-                }
-            ]
-        },
-        "GRAPH": {
-            "found": true,
-            "matches": [
-                {
-                    "start": [
-                        1,
-                        2
-                    ],
-                    "end": [
-                        5,
-                        6
-                    ],
-                    "direction": "DR",
-                    "status": "EXACT",
-                    "mismatches": 0,
-                    "confidence": 0.714,
-                    "substitutions": []
-                }
-            ]
-        },
-        "DEPTH": {
+        "\u0637\u0628\u0642\u0647": {
             "found": false,
             "matches": []
         },
-        "COLOR": {
-            "found": true,
-            "matches": [
-                {
-                    "start": [
-                        2,
-                        7
-                    ],
-                    "end": [
-                        6,
-                        7
-                    ],
-                    "direction": "D",
-                    "status": "EXACT",
-                    "mismatches": 0,
-                    "confidence": 0.728,
-                    "substitutions": []
-                }
-            ]
+        "\u0627\u0637\u0627\u0631": {
+            "found": false,
+            "matches": []
         },
-        "SCALE": {
+        "\u0648\u0633\u0645": {
+            "found": false,
+            "matches": []
+        },
+        "\u0628\u064a\u0627\u0646": {
             "found": true,
             "matches": [
                 {
                     "start": [
                         1,
-                        1
+                        3
                     ],
                     "end": [
-                        5,
-                        1
+                        4,
+                        3
                     ],
                     "direction": "D",
+                    "status": "FOUND_WITH_DOUBT",
+                    "mismatches": 1,
+                    "confidence": 0.803,
+                    "substitutions": [
+                        {
+                            "read_as": "\u0642",
+                            "corrected_to": "\u064a",
+                            "candidate_rank": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        "\u0639\u0645\u0642": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        7,
+                        2
+                    ],
+                    "end": [
+                        9,
+                        0
+                    ],
+                    "direction": "DL",
                     "status": "EXACT",
                     "mismatches": 0,
-                    "confidence": 0.721,
+                    "confidence": 0.774,
                     "substitutions": []
                 }
             ]
+        },
+        "\u0644\u0648\u0646": {
+            "found": true,
+            "matches": [
+                {
+                    "start": [
+                        5,
+                        9
+                    ],
+                    "end": [
+                        5,
+                        7
+                    ],
+                    "direction": "L",
+                    "status": "EXACT",
+                    "mismatches": 0,
+                    "confidence": 0.814,
+                    "substitutions": []
+                }
+            ]
+        },
+        "\u0645\u0642\u064a\u0627\u0633": {
+            "found": false,
+            "matches": []
         }
     }
 }
